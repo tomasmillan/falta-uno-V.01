@@ -318,3 +318,35 @@ table.agenda { border-collapse: separate; border-spacing: 4px; width: 100%; min-
 .agenda-panel { border-color: var(--color-primary); }
 .agenda-panel .status-chip { align-self: flex-start; background: var(--cell-bg); color: var(--cell-fg); border: 1px solid var(--cell-border, transparent); margin: 0; }
 .agenda-panel p { margin: 0; }
+
+/* Day navigation */
+.day-nav { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; align-items: stretch; }
+.day-arrow {
+  border: 1px solid var(--color-border); background: var(--color-surface); border-radius: 12px;
+  font-size: 28px; line-height: 1; cursor: pointer; color: var(--color-text);
+}
+.day-arrow:hover { border-color: var(--color-primary); }
+.day-center {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 1px solid var(--color-border); background: var(--color-surface); border-radius: 12px; padding: 8px 10px; cursor: pointer;
+}
+.day-label { font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1; }
+.day-center input {
+  border: 0; background: transparent; text-align: center; font-size: 17px; color: var(--color-muted);
+  min-height: 32px; padding: 0; cursor: pointer; width: 100%; max-width: 220px;
+}
+.day-today { grid-column: 1 / -1; justify-self: center; }
+
+/* Block colors by reason */
+.block-maintenance { --cell-bg: repeating-linear-gradient(135deg, #c9d2cc 0 6px, #e6ebe7 6px 12px); --cell-fg: #3d4a42; --cell-border: #b8c3bb; }
+.block-rain { --cell-bg: #d6e6fb; --cell-fg: #1d4f8f; --cell-border: #a9c8f0; }
+.block-class { --cell-bg: #e7defa; --cell-fg: #5531a8; --cell-border: #c9b6f2; }
+.block-event { --cell-bg: #fde4cf; --cell-fg: #8a4510; --cell-border: #f6c39a; }
+.block-other { --cell-bg: #ececec; --cell-fg: #555555; --cell-border: #d0d0d0; }
+@media (prefers-color-scheme: dark) {
+  .block-maintenance { --cell-bg: repeating-linear-gradient(135deg, #2c3832 0 6px, #222c27 6px 12px); --cell-fg: #b9c5bd; --cell-border: #3a4740; }
+  .block-rain { --cell-bg: #1d3352; --cell-fg: #a9c8f0; --cell-border: #2b4a73; }
+  .block-class { --cell-bg: #34265a; --cell-fg: #cdb9f5; --cell-border: #4a3780; }
+  .block-event { --cell-bg: #4a2c14; --cell-fg: #f6c39a; --cell-border: #6b411f; }
+  .block-other { --cell-bg: #2e2e2e; --cell-fg: #c4c4c4; --cell-border: #444444; }
+}

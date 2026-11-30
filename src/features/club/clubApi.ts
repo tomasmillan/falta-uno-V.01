@@ -222,3 +222,13 @@ export function subscribeToBlocks(onChange: () => void): () => void {
     sb.removeChannel(channel)
   }
 }
+
+/** Frees part of a block (trims it, or splits it if the range is in the middle). */
+export async function releaseBlockRange(blockId: string, from: Date, to: Date) {
+  const { error } = await client().rpc('staff_release_block_range', {
+    p_block_id: blockId,
+    p_from: from.toISOString(),
+    p_to: to.toISOString(),
+  })
+  if (error) throw error
+}

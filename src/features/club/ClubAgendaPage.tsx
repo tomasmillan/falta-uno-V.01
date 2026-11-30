@@ -16,7 +16,8 @@ import Spinner from '../../components/Spinner'
 import { matchErrorMessage, subscribeToMatches, updateMatch } from '../matches/matchesApi'
 import { formatTime } from '../matches/format'
 import { combineDateTime, localDateKey, localTimeKey } from '../matches/dateTime'
-import { blockCourt, confirmCourt, fetchDayMatches, unblockCourt } from './clubApi'
+import { blockCourt, confirmCourt, fetchDayMatches, releaseBlockRange, unblockCourt } from './clubApi'
+import DayNav from './DayNav'
 import { useCourts } from './useCourts'
 import { useDayBlocks } from './useDayBlocks'
 
@@ -113,10 +114,7 @@ export default function ClubAgendaPage({ profile }: { profile: Profile }) {
 
   return (
     <section className="stack">
-      <div className="field">
-        <label htmlFor="agenda-day">Día</label>
-        <input id="agenda-day" type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
-      </div>
+      <DayNav id="agenda-day" day={day} onChange={setDay} />
 
       <div className="agenda-legend" aria-label="Resumen del día">
         {(['confirmed', 'to-confirm', 'open', 'blocked', 'free'] as CellState[]).map((s) => (
@@ -125,6 +123,16 @@ export default function ClubAgendaPage({ profile }: { profile: Profile }) {
           </span>
         ))}
       </div>
+
+      {blocks.length > 0 && (
+        <div className="agenda-legend" aria-label="Motivos de bloqueo">
+          {[...new Set(blocks.map((b) => b.reason))].map((r) => (
+            <span key={r} className={`legend-item block-${r}`}>
+              <i aria-hidden="true" /> {BLOCK_REASON_LABELS[r]}
+            </span>
+          ))}
+        </div>
+      )}
 
       {error && <p className="error card" role="alert">{error}</p>}
       {!matches && !error && <Spinner label="Cargando la agenda…" />}
@@ -151,13 +159,13 @@ export default function ClubAgendaPage({ profile }: { profile: Profile }) {
                       <td key={court.id}>
                         <button
                           type="button"
-                          className={`agenda-cell cell-${cell.state} ${selected ? 'is-selected' : ''}`}
+                          className={`agenda-cell cell-${cell.state} ${cell.kind === 'block' ? `block-${cell.block.reason}` : ''} ${selected ? 'is-selected' : ''}`}
                           onClick={() => setSelection({ court, slot, cell })}
                           aria-label={`${court.name} ${slot}: ${STATE_LABEL[cell.state]}`}
                         >
-                          <span className="cell-title">{STATE_LABEL[cell.state]}</span>
+                          <span className="cell-title">{cell.kind === 'block' ? BLOCK_REASON_LABELS[cell.block.reason] : STATE_LABEL[cell.state]}</span>
                           {cell.kind === 'match' && <span className="cell-sub">{playerNames(cell.match)}</span>}
-                          {cell.kind === 'block' && <span className="cell-sub">{BLOCK_REASON_LABELS[cell.block.reason]}</span>}
+                          {cell.kind === 'block' && <span className="cell-sub">{cell.block.note ?? BLOCK_REASON_LABELS[cell.block.reason]}</span>}
                         </button>
                       </td>
                     )
@@ -264,9 +272,26 @@ function CellPanel({
             <strong>{BLOCK_REASON_LABELS[cell.block.reason]}</strong> de {formatTime(cell.block.startsAt)} a {formatTime(cell.block.endsAt)}
             {cell.block.note && <span className="muted"> · {cell.block.note}</span>}
           </p>
-          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(() => unblockCourt(cell.block.id))}>
-            Quitar bloqueo
-          </button>
+          {(() => {
+            const slotStart = combineDateTime(day, slot)
+            const slotEnd = new Date(slotStart.getTime() + SLOT_MINUTES * 60_000)
+            const from = new Date(Math.max(slotStart.getTime(), new Date(cell.block.startsAt).getTime()))
+            const to = new Date(Math.min(slotEnd.getTime(), new Date(cell.block.endsAt).getTime()))
+            const coversWholeBlock =
+              from.getTime() === new Date(cell.block.startsAt).getTime() && to.getTime() === new Date(cell.block.endsAt).getTime()
+            return (
+              <div className="stack-tight">
+                {!coversWholeBlock && (
+                  <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(() => releaseBlockRange(cell.block.id, from, to))}>
+                    Liberar solo este turno ({localTimeKey(from)} a {localTimeKey(to)})
+                  </button>
+                )}
+                <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(() => unblockCourt(cell.block.id))}>
+                  Quitar todo el bloqueo ({formatTime(cell.block.startsAt)} a {formatTime(cell.block.endsAt)})
+                </button>
+              </div>
+            )
+          })()}
         </>
       )}
 
