@@ -350,3 +350,24 @@ table.agenda { border-collapse: separate; border-spacing: 4px; width: 100%; min-
   .block-event { --cell-bg: #4a2c14; --cell-fg: #f6c39a; --cell-border: #6b411f; }
   .block-other { --cell-bg: #2e2e2e; --cell-fg: #c4c4c4; --cell-border: #444444; }
 }
+
+/* Member invitations */
+.dot-reserved { border: 2px dashed var(--color-primary); background: var(--color-bg); }
+.dot-add { font-size: 18px; font-weight: 700; color: var(--color-primary); border-color: var(--color-primary); }
+.free-spot {
+  width: 100%; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit;
+  border-radius: 10px;
+}
+.free-spot:hover .dot-add { background: var(--color-bg); }
+.free-spot-text { display: flex; flex-direction: column; }
+.free-spot-text .muted { font-size: 13px; }
+.player-list > li:has(> .free-spot) { display: block; }
+.invite-banner { border-color: var(--color-primary); background: var(--color-surface); }
+.member-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border: 1px solid var(--color-primary); border-radius: 10px; padding: 8px 10px; background: var(--color-surface);
+}
+.member-chip .muted { font-size: 13px; }
+.pick-list button { align-items: center; }
+.pick-main { display: flex; flex-direction: column; min-width: 0; }
+.pick-main .muted { font-size: 13px; }

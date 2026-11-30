@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { Category, Invitation, InvitationStatus, PreferredSide, Teammate } from '../../types/domain'
+import type { Category, InvitablePlayer, Invitation, InvitationStatus, MatchInvitation, PreferredSide, Teammate } from '../../types/domain'
 import { MATCH_SELECT, toMatch, type MatchRow } from '../matches/matchesApi'
 
 function client() {
@@ -37,14 +37,50 @@ export async function fetchReceivedInvitations(userId: string): Promise<Invitati
     }))
 }
 
-/** Invitation status per invited player for one match (only the ones this user can see). */
-export async function fetchMatchInvitations(matchId: string): Promise<Record<string, InvitationStatus>> {
+/** Invitations of one match visible to this user (the ones they sent or received). */
+export async function fetchMatchInvitations(matchId: string): Promise<MatchInvitation[]> {
   const { data, error } = await client()
     .from('match_invitations')
-    .select('invited_player, status')
+    .select('id, invited_player, invited_by, status, invitee:profiles!match_invitations_invited_player_fkey ( full_name )')
     .eq('match_id', matchId)
+    .returns<{ id: string; invited_player: string; invited_by: string; status: InvitationStatus; invitee: { full_name: string } | null }[]>()
   if (error) throw error
-  return Object.fromEntries(data.map((row) => [row.invited_player, row.status as InvitationStatus]))
+  return data.map((r) => ({
+    id: r.id,
+    playerId: r.invited_player,
+    playerName: r.invitee?.full_name ?? 'Jugador',
+    invitedBy: r.invited_by,
+    status: r.status,
+  }))
+}
+
+interface InvitableRow {
+  id: string
+  full_name: string
+  unit_label: string | null
+  category: number
+  matches_together: number
+  same_club: boolean
+}
+
+/** Players this user can invite (same club or past teammates), matching a name or lote. */
+export async function searchInvitablePlayers(query: string): Promise<InvitablePlayer[]> {
+  const { data, error } = await client().rpc('search_invitable_players', { p_query: query })
+  if (error) throw error
+  return ((data ?? []) as InvitableRow[]).map((r) => ({
+    id: r.id,
+    fullName: r.full_name,
+    unitLabel: r.unit_label,
+    category: r.category as Category,
+    matchesTogether: Number(r.matches_together),
+    sameClub: r.same_club,
+  }))
+}
+
+/** The inviter withdraws a pending invitation; the reserved spot opens up again. */
+export async function cancelInvitation(invitationId: string) {
+  const { error } = await client().rpc('cancel_invitation', { p_invitation_id: invitationId })
+  if (error) throw error
 }
 
 interface TeammateRow {

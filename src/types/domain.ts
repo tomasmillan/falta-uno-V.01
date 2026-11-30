@@ -72,14 +72,21 @@ export interface Match {
   source: MatchSource
   /** Staff confirmed the court is available for this match. */
   courtConfirmed: boolean
+  /** Spots held by pending invitations (see reservedSpotsNow for the time rule). */
+  reservedSpots: number
   createdAt: string
 }
 
 /** Padel doubles always needs four players. */
 export const MATCH_SIZE = 4
 
+/** Pending invitations hold a spot until 2 hours before the match. */
+export const reservedSpotsNow = (match: Pick<Match, 'reservedSpots' | 'startsAt'>) =>
+  new Date(match.startsAt).getTime() - 2 * 60 * 60 * 1000 > Date.now() ? match.reservedSpots : 0
+
+/** Spots anyone can still take (players, guests and reserved spots excluded). */
 export const missingPlayers = (match: Match) =>
-  Math.max(0, MATCH_SIZE - match.players.length - match.guestCount)
+  Math.max(0, MATCH_SIZE - match.players.length - match.guestCount - reservedSpotsNow(match))
 
 export const categoryRangeLabel = (match: Pick<Match, 'categoryMax' | 'categoryMin'>) =>
   match.categoryMax === match.categoryMin
@@ -166,4 +173,23 @@ export const SLOT_MINUTES = 90
 export const blockCoversSlot = (block: Pick<CourtBlock, 'startsAt' | 'endsAt'>, start: Date) => {
   const slotEnd = start.getTime() + SLOT_MINUTES * 60_000
   return new Date(block.startsAt).getTime() < slotEnd && new Date(block.endsAt).getTime() > start.getTime()
+}
+
+/** A player you can invite: same club, or someone you've played with. */
+export interface InvitablePlayer {
+  id: string
+  fullName: string
+  unitLabel: string | null
+  category: Category
+  matchesTogether: number
+  sameClub: boolean
+}
+
+/** An invitation of one match, as seen by the inviter or the invitee. */
+export interface MatchInvitation {
+  id: string
+  playerId: string
+  playerName: string
+  invitedBy: string
+  status: InvitationStatus
 }

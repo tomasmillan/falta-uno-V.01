@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   CATEGORY_LABELS,
@@ -7,13 +7,16 @@ import {
   isInCategoryRange,
   MATCH_SIZE,
   missingPlayers,
+  reservedSpotsNow,
   type Match,
+  type MatchInvitation,
   type Profile,
 } from '../../types/domain'
 import Spinner from '../../components/Spinner'
 import { MissingBadge } from './MatchCard'
 import EditMatchForm from './EditMatchForm'
 import InvitePlayers from '../invitations/InvitePlayers'
+import { fetchMatchInvitations, respondInvitation } from '../invitations/invitationsApi'
 import {
   cancelMatch,
   fetchContacts,
@@ -45,11 +48,16 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
   const [confirm, setConfirm] = useState<'leave' | 'cancel' | null>(null)
   const [copied, setCopied] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [myInvite, setMyInvite] = useState<MatchInvitation | null>(null)
+  const inviteRef = useRef<HTMLElement>(null)
 
   const load = useCallback(async () => {
     try {
       const m = await fetchMatch(id)
       setMatch(m)
+      const invites = m ? await fetchMatchInvitations(m.id) : []
+      setMyInvite(invites.find((i) => i.playerId === profile.id && i.status === 'pending') ?? null)
       if (m && m.status === 'full') {
         setContacts(await fetchContacts(m.players.map((p) => p.id)))
       } else {
@@ -60,7 +68,7 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
     } finally {
       setLoading(false)
     }
-  }, [id])
+  }, [id, profile.id])
 
   useEffect(() => {
     load()
@@ -109,6 +117,13 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
   const isCancelled = match.status === 'cancelled'
   const hasStarted = new Date(match.startsAt).getTime() < Date.now()
   const outOfRange = !isInCategoryRange(profile.category, match)
+  const reserved = reservedSpotsNow(match)
+  const canInvite = imIn && !isFull && !isCancelled && !hasStarted
+  const openInvite = () => {
+    setInviteOpen(true)
+    setTimeout(() => inviteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+  const inviterName = myInvite ? firstName(match.players.find((p) => p.id === myInvite.invitedBy)?.fullName ?? 'Un jugador') : ''
   const text = !isFull && !isCancelled ? shareText(match) : ''
 
   return (
@@ -156,7 +171,7 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
       <section className="card stack">
         <div className="detail-head">
           <h3>Jugadores</h3>
-          <span className="muted">{MATCH_SIZE - missing}/{MATCH_SIZE}</span>
+          <span className="muted">{MATCH_SIZE - missing - reserved}/{MATCH_SIZE}</span>
         </div>
         <ul className="player-list">
           {match.players.map((p) => (
@@ -189,10 +204,31 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
               </li>
             )
           })}
+          {Array.from({ length: reserved }, (_, i) => (
+            <li key={`r${i}`} className="player-row">
+              <span className="dot dot-lg dot-reserved" aria-hidden="true" />
+              <div className="player-info">
+                <strong>Lugar reservado</strong>
+                <span className="muted">Esperando que el invitado responda</span>
+              </div>
+            </li>
+          ))}
           {Array.from({ length: missing }, (_, i) => (
-            <li key={`e${i}`} className="player-row">
-              <span className="dot dot-lg dot-empty" aria-hidden="true" />
-              <span className="muted">Lugar libre</span>
+            <li key={`e${i}`}>
+              {canInvite ? (
+                <button type="button" className="player-row free-spot" onClick={openInvite}>
+                  <span className="dot dot-lg dot-empty dot-add" aria-hidden="true">+</span>
+                  <span className="free-spot-text">
+                    <strong>Lugar libre</strong>
+                    <span className="muted">Tocá para invitar a alguien</span>
+                  </span>
+                </button>
+              ) : (
+                <div className="player-row">
+                  <span className="dot dot-lg dot-empty" aria-hidden="true" />
+                  <span className="muted">Lugar libre</span>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -208,7 +244,26 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
 
       {!isCancelled && !hasStarted && (
         <section className="stack">
-          {!imIn && !isFull && (
+          {myInvite && !imIn && (
+            <div className="card stack-tight invite-banner">
+              <strong>{inviterName} te invitó a este partido</strong>
+              <span className="muted">Te guardamos el lugar hasta que respondas.</span>
+              <div className="btn-row">
+                <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(() => respondInvitation(myInvite.id, false))}>
+                  No puedo
+                </button>
+                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(() => respondInvitation(myInvite.id, true))}>
+                  {busy ? 'Sumándote…' : 'Juego'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!imIn && !isFull && !myInvite && missing === 0 && reserved > 0 && (
+            <p className="notice">Los lugares que quedan están reservados para jugadores invitados.</p>
+          )}
+
+          {!imIn && !isFull && !myInvite && missing > 0 && (
             <>
               {outOfRange && (
                 <p className="notice">
@@ -222,7 +277,9 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
             </>
           )}
 
-          {imIn && !isFull && <InvitePlayers match={match} />}
+          {canInvite && (
+            <InvitePlayers ref={inviteRef} match={match} currentUserId={profile.id} open={inviteOpen} onOpenChange={setInviteOpen} />
+          )}
 
           {text && (
             <div className="card stack">
