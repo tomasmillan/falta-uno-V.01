@@ -51,7 +51,7 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Staff confirms courts; changing court or time resets the confirmation; players see the status
 - [x] Matches without a court listed for staff to assign one
 
-## v0.2.2a — Invite members (in review)
+## v0.2.2a — Invite members (done)
 
 - [x] Invite any member of your club, or anyone you've played with (search by name or lote)
 - [x] Pending invitation holds the spot until the answer or 2 hours before the match
@@ -59,13 +59,13 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Invitee sees "Juego / No puedo" on the match screen and in the inbox
 - [x] Creating a match suggests members when typing a friend's name; members get an invitation instead of being added
 
-## v0.2.2b — Notifications
+## v0.2.2b — Notifications and photos (in review)
 
-- In-app notification bell with history + push notifications on phones (iPhone needs the app installed)
-- Invite any member of your club, or anyone you've played with (search by name); not strangers
-- Invite by tapping the empty "Lugar libre" spot
-- Invitee confirms with "Juego / No puedo" from the notification
-- Google profile photo on avatars (own photo upload later)
+- [x] Notifications created by the database on: invitation, accepted/declined, match full, player left, cancelled, moved by staff, court confirmed
+- [x] Bell with unread count and history (`/avisos`), pending invitations on top
+- [x] Push to phones: service worker, per-device opt-in, Edge Function `send-push` via Database Webhook (see `docs/PUSH_SETUP.md`)
+- [x] Google profile photo on avatars (initials as fallback)
+- Later: own photo upload; email/WhatsApp notifications
 
 ## v0.3 — Tournaments
 
@@ -121,3 +121,5 @@ Tracked with SQL queries on Supabase (no dashboard yet): matches created, matche
 | 2026-11-30 | Invitations: same club or past teammates only | Keeps v0.1.3's privacy rule while letting players reach any neighbour |
 | 2026-11-30 | Google photo now, own photo upload later | Free with Google sign-in; uploads need storage and moderation |
 | 2026-11-30 | Invited members confirm before joining; spot held meanwhile | Nobody ends up in a match they didn't accept |
+| 2026-11-30 | Notifications created by database triggers, push sent by an Edge Function webhook | Every path (app, staff, functions) notifies the same way; the client can't skip or fake them |
+| 2026-11-30 | Service worker only for push, no offline cache | Avoids stale versions after each deploy |

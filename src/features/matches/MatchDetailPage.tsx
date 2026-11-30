@@ -13,6 +13,7 @@ import {
   type Profile,
 } from '../../types/domain'
 import Spinner from '../../components/Spinner'
+import Avatar from '../../components/Avatar'
 import { MissingBadge } from './MatchCard'
 import EditMatchForm from './EditMatchForm'
 import InvitePlayers from '../invitations/InvitePlayers'
@@ -26,7 +27,7 @@ import {
   matchErrorMessage,
   subscribeToMatches,
 } from './matchesApi'
-import { firstName, formatDay, formatDayInSentence, formatTime, initials, whatsappLink } from './format'
+import { firstName, formatDay, formatDayInSentence, formatTime, whatsappLink } from './format'
 
 const SIDE_LABELS = { drive: 'Drive', backhand: 'Revés', either: 'Indistinto' } as const
 
@@ -176,7 +177,7 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
         <ul className="player-list">
           {match.players.map((p) => (
             <li key={p.id} className="player-row">
-              <span className={`dot dot-lg ${p.id === profile.id ? 'dot-me' : ''}`}>{initials(p.fullName)}</span>
+              <Avatar name={p.fullName} url={p.avatarUrl} size="lg" highlight={p.id === profile.id} />
               <div className="player-info">
                 <strong>{p.fullName}</strong>
                 <span className="muted">

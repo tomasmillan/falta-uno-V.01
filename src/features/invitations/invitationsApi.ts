@@ -61,6 +61,7 @@ interface InvitableRow {
   category: number
   matches_together: number
   same_club: boolean
+  avatar_url: string | null
 }
 
 /** Players this user can invite (same club or past teammates), matching a name or lote. */
@@ -74,6 +75,7 @@ export async function searchInvitablePlayers(query: string): Promise<InvitablePl
     category: r.category as Category,
     matchesTogether: Number(r.matches_together),
     sameClub: r.same_club,
+    avatarUrl: r.avatar_url,
   }))
 }
 

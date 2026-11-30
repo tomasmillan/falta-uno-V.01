@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Profile } from '../../types/domain'
 import ProfileForm from './ProfileForm'
+import EnablePushCard from '../notifications/EnablePushCard'
 
 interface Props {
   profile: Profile
@@ -27,6 +28,7 @@ export default function ProfilePage({ profile, onSaved, onSignOut }: Props) {
         />
         {saved && <p className="success" role="status">Perfil guardado.</p>}
       </section>
+      <EnablePushCard />
       <button type="button" className="btn btn-ghost" onClick={onSignOut}>Cerrar sesión</button>
     </main>
   )

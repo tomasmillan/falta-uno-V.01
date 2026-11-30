@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { categoryRangeLabel, courtLabelOrPending, MATCH_SIZE, missingPlayers, reservedSpotsNow, type Match } from '../../types/domain'
-import { firstName, formatDay, formatTime, initials } from './format'
+import { firstName, formatDay, formatTime } from './format'
+import Avatar from '../../components/Avatar'
 
 export function MissingBadge({ match }: { match: Match }) {
   if (match.status === 'cancelled') return <span className="badge badge-cancelled">Cancelado</span>
@@ -18,9 +19,7 @@ export function PlayerDots({ match, currentUserId }: { match: Match; currentUser
   return (
     <div className="dots" aria-label={`${MATCH_SIZE - empty} de ${MATCH_SIZE} jugadores`}>
       {match.players.map((p) => (
-        <span key={p.id} className={`dot ${p.id === currentUserId ? 'dot-me' : ''}`} title={p.fullName}>
-          {initials(p.fullName)}
-        </span>
+        <Avatar key={p.id} name={p.fullName} url={p.avatarUrl} size="sm" highlight={p.id === currentUserId} />
       ))}
       {Array.from({ length: match.guestCount }, (_, i) => (
         <span key={`g${i}`} className="dot dot-guest" title="Invitado">+</span>
