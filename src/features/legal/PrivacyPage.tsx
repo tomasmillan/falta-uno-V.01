@@ -14,7 +14,8 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>De tu cuenta de Google:</strong> nombre, dirección de email y foto de perfil. No accedemos a tus contactos, archivos ni a ningún otro dato de Google.</li>
         <li><strong>Los que cargás en tu perfil:</strong> nombre, categoría de juego, lado preferido y, si querés, tu número de WhatsApp.</li>
-        <li><strong>Tu actividad en la app:</strong> los partidos que creás, a los que te sumás y de los que te bajás.</li>
+        <li><strong>Tu actividad en la app:</strong> los partidos que creás, a los que te sumás y de los que te bajás, y los avisos que te mandamos.</li>
+        <li><strong>Notificaciones:</strong> si las activás, guardamos un identificador técnico de tu dispositivo para poder enviártelas. Podés desactivarlas cuando quieras desde tu perfil.</li>
       </ul>
 
       <h3>Para qué los usamos</h3>
@@ -22,6 +23,7 @@ export default function PrivacyPage() {
         <li>Para que puedas iniciar sesión y tener un perfil.</li>
         <li>Para mostrarte partidos acordes a tu categoría y que otros jugadores vean quién está anotado.</li>
         <li>Para que los integrantes de un partido completo puedan contactarse por WhatsApp.</li>
+        <li>Para avisarte de invitaciones y cambios en tus partidos, dentro de la app y, si lo autorizás, en tu celular.</li>
         <li>Para mejorar la app, con estadísticas de uso generales.</li>
       </ul>
       <p>No vendemos tus datos ni los usamos para publicidad de terceros.</p>

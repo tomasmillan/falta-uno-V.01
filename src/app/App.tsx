@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../features/auth/useAuth'
@@ -8,7 +8,6 @@ import ProfilePage from '../features/profile/ProfilePage'
 import { useProfile } from '../features/profile/useProfile'
 import { CATEGORY_LABELS, type Profile } from '../types/domain'
 import Spinner from '../components/Spinner'
-import InvitationsPage from '../features/invitations/InvitationsPage'
 import { useInvitations } from '../features/invitations/useInvitations'
 import MatchListPage from '../features/matches/MatchListPage'
 import CreateMatchPage from '../features/matches/CreateMatchPage'
@@ -17,6 +16,10 @@ import PrivacyPage from '../features/legal/PrivacyPage'
 import TermsPage from '../features/legal/TermsPage'
 import ClubLayout from '../features/club/ClubLayout'
 import { useClubRole } from '../features/club/useClubRole'
+import NotificationsPage from '../features/notifications/NotificationsPage'
+import { useNotifications } from '../features/notifications/useNotifications'
+import { syncAvatar } from '../features/profile/profileApi'
+import Avatar from '../components/Avatar'
 
 const PUBLIC_PATHS = ['/privacidad', '/terminos']
 
@@ -27,6 +30,16 @@ export default function App() {
   const { pathname } = useLocation()
   const invitationsState = useInvitations(profile ? session?.user.id : undefined)
   const clubRole = useClubRole(!!profile)
+  const notificationsState = useNotifications(profile ? session?.user.id : undefined)
+
+  // Keep the profile photo in sync with the Google account.
+  const googlePhoto = (session?.user.user_metadata?.avatar_url ?? session?.user.user_metadata?.picture ?? null) as string | null
+  useEffect(() => {
+    if (!profile || !googlePhoto || profile.avatarUrl === googlePhoto) return
+    syncAvatar(profile.id, googlePhoto)
+      .then(() => setProfile({ ...profile, avatarUrl: googlePhoto }))
+      .catch(() => undefined)
+  }, [profile, googlePhoto, setProfile])
 
   let content: ReactNode
   if (PUBLIC_PATHS.includes(pathname)) {
@@ -62,17 +75,18 @@ export default function App() {
         <Route path="/partidos/nuevo" element={<CreateMatchPage profile={profile} />} />
         <Route path="/partidos/:id" element={<MatchDetailPage profile={profile} />} />
         <Route
-          path="/invitaciones"
+          path="/avisos"
           element={
-            <InvitationsPage
+            <NotificationsPage
               profile={profile}
-              invitations={invitationsState.invitations}
-              loading={invitationsState.loading}
-              error={invitationsState.error}
-              onChange={invitationsState.reload}
+              notifications={notificationsState.notifications}
+              loading={notificationsState.loading}
+              onSeen={notificationsState.markRead}
+              invitations={invitationsState}
             />
           }
         />
+        <Route path="/invitaciones" element={<Navigate to="/avisos" replace />} />
         {clubRole && <Route path="/club/*" element={<ClubLayout profile={profile} role={clubRole} />} />}
         <Route
           path="/perfil"
@@ -95,7 +109,7 @@ export default function App() {
             {clubRole && (
               <Link to="/club" className="club-link">Club</Link>
             )}
-            <InvitationsBell count={invitationsState.invitations.length} />
+            <NotificationsBell count={notificationsState.unread} />
             <ProfileBadge profile={profile} />
           </div>
         )}
@@ -110,16 +124,12 @@ export default function App() {
   )
 }
 
-function InvitationsBell({ count }: { count: number }) {
+function NotificationsBell({ count }: { count: number }) {
   return (
-    <Link
-      to="/invitaciones"
-      className="bell"
-      aria-label={count > 0 ? `Tenés ${count} invitación${count === 1 ? '' : 'es'}` : 'Invitaciones'}
-    >
+    <Link to="/avisos" className="bell" aria-label={count > 0 ? `Tenés ${count} aviso${count === 1 ? '' : 's'} sin leer` : 'Avisos'}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M4 4h16v12H5.2L4 17.2V4z" />
-        <path d="M8 9h8M8 12h5" />
+        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
       {count > 0 && <span className="bell-count">{count > 9 ? '9+' : count}</span>}
     </Link>
@@ -127,15 +137,9 @@ function InvitationsBell({ count }: { count: number }) {
 }
 
 function ProfileBadge({ profile }: { profile: Profile }) {
-  const initials = profile.fullName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase())
-    .join('')
   return (
     <Link to="/perfil" className="avatar-link" aria-label="Mi perfil">
-      <span className="avatar">{initials}</span>
+      <Avatar name={profile.fullName} url={profile.avatarUrl} size="md" highlight />
       <span className="avatar-cat">{CATEGORY_LABELS[profile.category]}</span>
     </Link>
   )

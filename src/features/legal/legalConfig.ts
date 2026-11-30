@@ -4,5 +4,5 @@ export const LEGAL = {
   owner: 'Tomás Millán (TML Studio)',
   country: 'República Argentina',
   contactEmail: 'info@tmlstudio.online',
-  lastUpdated: '13 de noviembre de 2026',
+  lastUpdated: '30 de noviembre de 2026',
 } as const

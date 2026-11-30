@@ -13,9 +13,11 @@ interface Props {
   loading: boolean
   error: string | null
   onChange: () => void
+  /** Rendered inside the notifications page: no back link or empty state. */
+  embedded?: boolean
 }
 
-export default function InvitationsPage({ profile, invitations, loading, error, onChange }: Props) {
+export default function InvitationsPage({ profile, invitations, loading, error, onChange, embedded = false }: Props) {
   const navigate = useNavigate()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -35,15 +37,15 @@ export default function InvitationsPage({ profile, invitations, loading, error, 
   }
 
   return (
-    <main className="stack">
-      <Link to="/" className="back-link">← Partidos</Link>
+    <section className="stack">
+      {!embedded && <Link to="/" className="back-link">← Partidos</Link>}
       <h2>Te invitaron</h2>
 
       {loading && <Spinner label="Buscando invitaciones…" />}
       {error && <p className="error card" role="alert">{error}</p>}
       {actionError && <p className="error card" role="alert">{actionError}</p>}
 
-      {!loading && !error && invitations.length === 0 && (
+      {!embedded && !loading && !error && invitations.length === 0 && (
         <div className="card empty-state">
           <h3>No tenés invitaciones</h3>
           <p className="muted">Cuando alguien con quien jugaste te invite a un partido, lo vas a ver acá.</p>
@@ -77,6 +79,6 @@ export default function InvitationsPage({ profile, invitations, loading, error, 
           </section>
         )
       })}
-    </main>
+    </section>
   )
 }

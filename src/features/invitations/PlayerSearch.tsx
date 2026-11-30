@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CATEGORY_LABELS, type InvitablePlayer } from '../../types/domain'
 import { searchInvitablePlayers } from './invitationsApi'
+import Avatar from '../../components/Avatar'
 
 interface Props {
   query: string
@@ -41,6 +42,7 @@ export default function PlayerSearch({ query, excludeIds, onPick, showWhenEmpty 
       {visible.map((p) => (
         <li key={p.id}>
           <button type="button" onClick={() => onPick(p)}>
+            <Avatar name={p.fullName} url={p.avatarUrl} size="md" />
             <span className="pick-main">
               <strong>{p.fullName}</strong>
               <span className="muted">

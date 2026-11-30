@@ -22,7 +22,7 @@ export interface MatchRow {
   match_guests: { id: string; name: string; host_player_id: string | null }[]
   match_players: {
     joined_at: string
-    profiles: { id: string; full_name: string; category: number; preferred_side: PreferredSide } | null
+    profiles: { id: string; full_name: string; category: number; preferred_side: PreferredSide; avatar_url: string | null } | null
   }[]
 }
 
@@ -30,7 +30,7 @@ export const MATCH_SELECT = `
   id, club_id, created_by, starts_at, court_id, court_label, category_max, category_min, match_type, status, guest_count,
   played_status, lights_used, source, court_confirmed, reserved_spots, created_at,
   match_guests ( id, name, host_player_id ),
-  match_players ( joined_at, profiles ( id, full_name, category, preferred_side ) )
+  match_players ( joined_at, profiles ( id, full_name, category, preferred_side, avatar_url ) )
 `
 
 export const toMatch = (row: MatchRow): Match => ({
@@ -59,6 +59,7 @@ export const toMatch = (row: MatchRow): Match => ({
       fullName: mp.profiles!.full_name,
       category: mp.profiles!.category as Category,
       preferredSide: mp.profiles!.preferred_side,
+      avatarUrl: mp.profiles!.avatar_url,
       joinedAt: mp.joined_at,
     }))
     .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt)),

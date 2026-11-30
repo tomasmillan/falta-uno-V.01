@@ -22,6 +22,8 @@ export interface Profile {
   fullName: string
   /** Lote / unidad funcional, used by the club to bill the member. */
   unitLabel: string | null
+  /** Photo from the Google account, if any. */
+  avatarUrl: string | null
   category: Category
   preferredSide: PreferredSide
   createdAt: string
@@ -33,6 +35,7 @@ export interface MatchPlayer {
   category: Category
   preferredSide: PreferredSide
   joinedAt: string
+  avatarUrl: string | null
 }
 
 export interface MatchGuest {
@@ -183,6 +186,7 @@ export interface InvitablePlayer {
   category: Category
   matchesTogether: number
   sameClub: boolean
+  avatarUrl: string | null
 }
 
 /** An invitation of one match, as seen by the inviter or the invitee. */
@@ -192,4 +196,24 @@ export interface MatchInvitation {
   playerName: string
   invitedBy: string
   status: InvitationStatus
+}
+
+export type NotificationType =
+  | 'invited'
+  | 'invitation_accepted'
+  | 'invitation_declined'
+  | 'match_full'
+  | 'player_left'
+  | 'match_cancelled'
+  | 'match_updated'
+  | 'court_confirmed'
+
+export interface AppNotification {
+  id: string
+  type: NotificationType
+  title: string
+  body: string
+  url: string
+  read: boolean
+  createdAt: string
 }

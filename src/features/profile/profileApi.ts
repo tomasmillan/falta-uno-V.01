@@ -6,6 +6,7 @@ interface ProfileRow {
   club_id: string
   full_name: string
   unit_label: string | null
+  avatar_url: string | null
   category: number
   preferred_side: PreferredSide
   created_at: string
@@ -16,12 +17,13 @@ const toProfile = (row: ProfileRow): Profile => ({
   clubId: row.club_id,
   fullName: row.full_name,
   unitLabel: row.unit_label,
+  avatarUrl: row.avatar_url,
   category: row.category as Category,
   preferredSide: row.preferred_side,
   createdAt: row.created_at,
 })
 
-const PROFILE_COLUMNS = 'id, club_id, full_name, unit_label, category, preferred_side, created_at'
+const PROFILE_COLUMNS = 'id, club_id, full_name, unit_label, avatar_url, category, preferred_side, created_at'
 
 export type ProfileInput = Pick<Profile, 'fullName' | 'category' | 'preferredSide' | 'unitLabel'> & {
   whatsapp: string
@@ -73,4 +75,11 @@ export async function saveProfile(userId: string, input: ProfileInput): Promise<
   if (contact.error) throw contact.error
 
   return toProfile(data)
+}
+
+/** Keeps the profile photo in sync with the Google account photo. */
+export async function syncAvatar(userId: string, avatarUrl: string | null): Promise<void> {
+  if (!supabase) return
+  const { error } = await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('id', userId)
+  if (error) throw error
 }
