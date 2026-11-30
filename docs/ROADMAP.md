@@ -51,7 +51,15 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Staff confirms courts; changing court or time resets the confirmation; players see the status
 - [x] Matches without a court listed for staff to assign one
 
-## v0.2.2 — Notifications and invitations
+## v0.2.2a — Invite members (in review)
+
+- [x] Invite any member of your club, or anyone you've played with (search by name or lote)
+- [x] Pending invitation holds the spot until the answer or 2 hours before the match
+- [x] Tap "Lugar libre" to invite; inviter can withdraw a pending invitation
+- [x] Invitee sees "Juego / No puedo" on the match screen and in the inbox
+- [x] Creating a match suggests members when typing a friend's name; members get an invitation instead of being added
+
+## v0.2.2b — Notifications
 
 - In-app notification bell with history + push notifications on phones (iPhone needs the app installed)
 - Invite any member of your club, or anyone you've played with (search by name); not strangers
@@ -112,3 +120,4 @@ Tracked with SQL queries on Supabase (no dashboard yet): matches created, matche
 | 2026-11-27 | create_match_v2 / update_match_v2 alongside the old functions | The live app keeps working between running the migration and merging the PR |
 | 2026-11-30 | Invitations: same club or past teammates only | Keeps v0.1.3's privacy rule while letting players reach any neighbour |
 | 2026-11-30 | Google photo now, own photo upload later | Free with Google sign-in; uploads need storage and moderation |
+| 2026-11-30 | Invited members confirm before joining; spot held meanwhile | Nobody ends up in a match they didn't accept |

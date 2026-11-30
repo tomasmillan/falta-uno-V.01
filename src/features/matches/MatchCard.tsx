@@ -1,16 +1,20 @@
 import { Link } from 'react-router-dom'
-import { categoryRangeLabel, courtLabelOrPending, MATCH_SIZE, missingPlayers, type Match } from '../../types/domain'
+import { categoryRangeLabel, courtLabelOrPending, MATCH_SIZE, missingPlayers, reservedSpotsNow, type Match } from '../../types/domain'
 import { firstName, formatDay, formatTime, initials } from './format'
 
 export function MissingBadge({ match }: { match: Match }) {
   if (match.status === 'cancelled') return <span className="badge badge-cancelled">Cancelado</span>
   const missing = missingPlayers(match)
+  if (missing === 0 && match.status === 'open' && reservedSpotsNow(match) > 0) {
+    return <span className="badge badge-full">Reservado</span>
+  }
   if (missing === 0) return <span className="badge badge-full">Completo</span>
   return <span className="badge">{missing === 1 ? 'Falta 1' : `Faltan ${missing}`}</span>
 }
 
 export function PlayerDots({ match, currentUserId }: { match: Match; currentUserId: string }) {
-  const empty = Math.max(0, MATCH_SIZE - match.players.length - match.guestCount)
+  const reserved = reservedSpotsNow(match)
+  const empty = Math.max(0, MATCH_SIZE - match.players.length - match.guestCount - reserved)
   return (
     <div className="dots" aria-label={`${MATCH_SIZE - empty} de ${MATCH_SIZE} jugadores`}>
       {match.players.map((p) => (
@@ -20,6 +24,9 @@ export function PlayerDots({ match, currentUserId }: { match: Match; currentUser
       ))}
       {Array.from({ length: match.guestCount }, (_, i) => (
         <span key={`g${i}`} className="dot dot-guest" title="Invitado">+</span>
+      ))}
+      {Array.from({ length: reserved }, (_, i) => (
+        <span key={`r${i}`} className="dot dot-reserved" title="Lugar reservado para un invitado" />
       ))}
       {Array.from({ length: empty }, (_, i) => (
         <span key={`e${i}`} className="dot dot-empty" aria-hidden="true" />

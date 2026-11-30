@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Invitation, Profile } from '../../types/domain'
-import { missingPlayers } from '../../types/domain'
 import Spinner from '../../components/Spinner'
 import MatchCard from '../matches/MatchCard'
 import { matchErrorMessage } from '../matches/matchesApi'
@@ -53,7 +52,8 @@ export default function InvitationsPage({ profile, invitations, loading, error, 
       )}
 
       {invitations.map((inv) => {
-        const closed = inv.match.status !== 'open' || missingPlayers(inv.match) === 0
+        // The invitee's own spot is reserved, so only a full or cancelled match is closed.
+        const closed = inv.match.status !== 'open'
         return (
           <section key={inv.id} className="card stack invitation">
             <p className="invitation-from">

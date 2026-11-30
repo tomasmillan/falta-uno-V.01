@@ -16,7 +16,11 @@ import { useMatches } from './useMatches'
 import CourtField from './CourtField'
 import { useCourts } from '../club/useCourts'
 import { useDayBlocks } from '../club/useDayBlocks'
+import PlayerSearch from '../invitations/PlayerSearch'
+import { inviteToMatch } from '../invitations/invitationsApi'
 import { blockCoversSlot } from '../../types/domain'
+
+type FriendSlot = { kind: 'guest'; name: string } | { kind: 'member'; id: string; name: string }
 
 const CATEGORIES = (Object.keys(CATEGORY_LABELS).map(Number) as Category[]).sort((a, b) => b - a)
 
@@ -34,7 +38,9 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
   const [time, setTime] = useState(() => defaultSlot(days[0]))
   const { courts } = useCourts(profile.clubId)
   const [courtId, setCourtId] = useState<string | null>(null)
-  const [guestNames, setGuestNames] = useState<string[]>([])
+  // Each friend already confirmed: a member with the app (gets an invitation) or a guest by name.
+  const [friends, setFriends] = useState<FriendSlot[]>([])
+  const [focusedFriend, setFocusedFriend] = useState<number | null>(null)
   const [catA, setCatA] = useState<Category>(profile.category)
   const [catB, setCatB] = useState<Category>(profile.category)
   const [type, setType] = useState<MatchType>('friendly')
@@ -82,11 +88,13 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
       setError('Ese turno ya pasó. Elegí uno más tarde.')
       return
     }
-    const names = guestNames.slice(0, guestsNeeded).map((n) => n.trim())
-    if (names.length < guestsNeeded || names.some((n) => n.length < 2)) {
-      setError('Escribí el nombre de cada amigo que ya está confirmado.')
+    const slots = Array.from({ length: guestsNeeded }, (_, i) => friends[i] ?? { kind: 'guest' as const, name: '' })
+    if (slots.some((f) => f.kind === 'guest' && f.name.trim().length < 2)) {
+      setError('Escribí el nombre de cada amigo que ya está confirmado, o elegilo de la lista si tiene la app.')
       return
     }
+    const names = slots.filter((f) => f.kind === 'guest').map((f) => f.name.trim())
+    const memberIds = slots.flatMap((f) => (f.kind === 'member' ? [f.id] : []))
     if (myConflict || courtTaken) return
     if (duplicate && !ignoreDuplicate) return
     setSaving(true)
@@ -100,6 +108,14 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
         type,
         guestNames: names,
       })
+      // Friends with the app get an invitation; their spot is held until they answer.
+      for (const memberId of memberIds) {
+        try {
+          await inviteToMatch(id, memberId)
+        } catch {
+          // The match exists; the creator can invite again from the match screen.
+        }
+      }
       navigate(`/partidos/${id}?nuevo=1`, { replace: true })
     } catch (e) {
       setError(matchErrorMessage(e))
@@ -169,24 +185,52 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
 
         {guestsNeeded > 0 && (
           <div className="stack-tight">
-            {Array.from({ length: guestsNeeded }, (_, i) => (
-              <div className="field" key={i}>
-                <label htmlFor={`guest-${i}`}>Nombre de tu amigo {guestsNeeded > 1 ? i + 1 : ''}</label>
-                <input
-                  id={`guest-${i}`}
-                  value={guestNames[i] ?? ''}
-                  onChange={(e) => {
-                    const next = [...guestNames]
-                    next[i] = e.target.value
-                    setGuestNames(next)
-                  }}
-                  placeholder="Nombre y apellido"
-                  maxLength={60}
-                  autoComplete="off"
-                />
-              </div>
-            ))}
-            <span className="hint">El club lo registra como tu invitado.</span>
+            {Array.from({ length: guestsNeeded }, (_, i) => {
+              const slot = friends[i] ?? { kind: 'guest' as const, name: '' }
+              const setSlot = (value: FriendSlot) => {
+                const next = [...friends]
+                next[i] = value
+                setFriends(next)
+              }
+              const pickedIds = new Set(friends.flatMap((f) => (f.kind === 'member' ? [f.id] : [])))
+              return (
+                <div className="field" key={i}>
+                  <label htmlFor={`guest-${i}`}>Tu amigo {guestsNeeded > 1 ? i + 1 : ''}</label>
+                  {slot.kind === 'member' ? (
+                    <div className="member-chip">
+                      <span>
+                        <strong>{slot.name}</strong>
+                        <span className="muted"> · le llega una invitación para confirmar</span>
+                      </span>
+                      <button type="button" className="install-hint-close" aria-label={`Quitar a ${slot.name}`} onClick={() => setSlot({ kind: 'guest', name: '' })}>×</button>
+                    </div>
+                  ) : (
+                    <>
+                      <input
+                        id={`guest-${i}`}
+                        value={slot.name}
+                        onChange={(e) => setSlot({ kind: 'guest', name: e.target.value })}
+                        onFocus={() => setFocusedFriend(i)}
+                        placeholder="Nombre y apellido"
+                        maxLength={60}
+                        autoComplete="off"
+                      />
+                      {focusedFriend === i && (
+                        <PlayerSearch
+                          query={slot.name}
+                          excludeIds={new Set([profile.id, ...pickedIds])}
+                          onPick={(p) => {
+                            setSlot({ kind: 'member', id: p.id, name: p.fullName })
+                            setFocusedFriend(null)
+                          }}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
+              )
+            })}
+            <span className="hint">Si tiene la app, elegilo de la lista y le llega una invitación. Si no, queda como tu invitado.</span>
           </div>
         )}
 

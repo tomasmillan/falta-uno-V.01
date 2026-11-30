@@ -1,45 +1,53 @@
-import { useCallback, useEffect, useState } from 'react'
-import { CATEGORY_LABELS, type InvitationStatus, type Match, type Teammate } from '../../types/domain'
+import { forwardRef, useCallback, useEffect, useState } from 'react'
+import type { InvitablePlayer, Match, MatchInvitation } from '../../types/domain'
+import { missingPlayers } from '../../types/domain'
 import { matchErrorMessage } from '../matches/matchesApi'
 import { firstName, formatDayInSentence, formatTime } from '../matches/format'
-import { fetchMatchInvitations, fetchTeammates, inviteToMatch, subscribeToInvitations } from './invitationsApi'
+import { cancelInvitation, fetchMatchInvitations, inviteToMatch, subscribeToInvitations } from './invitationsApi'
+import PlayerSearch from './PlayerSearch'
 
 function inviteText(match: Match): string {
-  return `🎾 Te invité a un partido de pádel ${formatDayInSentence(match.startsAt)} a las ${formatTime(match.startsAt)}. Entrá a Falta Uno para sumarte: ${window.location.origin}/invitaciones`
+  return `🎾 Te invité a un partido de pádel ${formatDayInSentence(match.startsAt)} a las ${formatTime(match.startsAt)}. Entrá a Falta Uno para confirmar: ${window.location.origin}/invitaciones`
 }
 
-/** Invite past teammates to a match. Shown to players of an open match. */
-export default function InvitePlayers({ match }: { match: Match }) {
-  const [open, setOpen] = useState(false)
-  const [teammates, setTeammates] = useState<Teammate[] | null>(null)
-  const [statuses, setStatuses] = useState<Record<string, InvitationStatus>>({})
+const STATUS_LABEL = { pending: 'Esperando respuesta', accepted: 'Aceptó', declined: 'No puede' } as const
+
+interface Props {
+  match: Match
+  currentUserId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+/** Invite club members or past teammates. Their spot is held while they answer. */
+const InvitePlayers = forwardRef<HTMLElement, Props>(function InvitePlayers({ match, currentUserId, open, onOpenChange }, ref) {
+  const [query, setQuery] = useState('')
+  const [invitations, setInvitations] = useState<MatchInvitation[]>([])
   const [busyId, setBusyId] = useState<string | null>(null)
   const [justInvited, setJustInvited] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
-      const [list, invites] = await Promise.all([fetchTeammates(), fetchMatchInvitations(match.id)])
-      setTeammates(list)
-      setStatuses(invites)
+      setInvitations(await fetchMatchInvitations(match.id))
     } catch {
-      setError('No pudimos cargar tus compañeros. Revisá tu conexión.')
+      setError('No pudimos cargar las invitaciones.')
     }
   }, [match.id])
 
   useEffect(() => {
-    if (!open) return
     load()
     return subscribeToInvitations(load)
-  }, [open, load])
+  }, [load])
 
-  const invite = async (player: Teammate) => {
+  const invite = async (player: InvitablePlayer) => {
     setBusyId(player.id)
     setError(null)
     try {
       await inviteToMatch(match.id, player.id)
-      setStatuses((s) => ({ ...s, [player.id]: 'pending' }))
       setJustInvited(player.fullName)
+      setQuery('')
+      await load()
     } catch (e) {
       setError(matchErrorMessage(e))
     } finally {
@@ -47,79 +55,113 @@ export default function InvitePlayers({ match }: { match: Match }) {
     }
   }
 
+  const withdraw = async (inv: MatchInvitation) => {
+    setBusyId(inv.id)
+    setError(null)
+    try {
+      await cancelInvitation(inv.id)
+      await load()
+    } catch (e) {
+      setError(matchErrorMessage(e))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const sent = invitations.filter((i) => i.invitedBy === currentUserId)
+  const pendingIds = new Set(sent.filter((i) => i.status === 'pending').map((i) => i.playerId))
+  const exclude = new Set([...match.players.map((p) => p.id), ...pendingIds])
+  const canInviteMore = missingPlayers(match) > 0
+
   if (!open) {
     return (
-      <button type="button" className="btn btn-ghost" onClick={() => setOpen(true)}>
-        Invitar jugadores
-      </button>
+      <>
+        {sent.length > 0 && <SentList invitations={sent} busyId={busyId} onWithdraw={withdraw} />}
+        <button type="button" className="btn btn-ghost" onClick={() => onOpenChange(true)} disabled={!canInviteMore}>
+          {canInviteMore ? 'Invitar jugadores' : 'Los lugares que quedan ya están reservados'}
+        </button>
+      </>
     )
   }
 
-  const inMatch = new Set(match.players.map((p) => p.id))
-
   return (
-    <section className="card stack">
+    <section className="card stack" ref={ref}>
       <div className="detail-head">
         <h3>Invitar jugadores</h3>
-        <button type="button" className="install-hint-close" onClick={() => setOpen(false)} aria-label="Cerrar">×</button>
+        <button type="button" className="install-hint-close" onClick={() => onOpenChange(false)} aria-label="Cerrar">×</button>
       </div>
-      <p className="hint">Jugadores con los que ya compartiste un partido. Les aparece la invitación en la app.</p>
+      <p className="hint">Socios de tu club o gente con la que ya jugaste. Le guardamos el lugar hasta que responda.</p>
 
-      {teammates === null && !error && <p className="muted">Cargando…</p>}
+      {canInviteMore ? (
+        <>
+          <div className="field">
+            <label htmlFor="invite-search">Buscar por nombre o lote</label>
+            <input
+              id="invite-search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Ej.: Juan o Lote 12"
+              autoComplete="off"
+              autoFocus
+            />
+          </div>
+          <PlayerSearch
+            query={query}
+            excludeIds={exclude}
+            onPick={(p) => busyId === null && invite(p)}
+            showWhenEmpty
+            emptyText={query.trim() ? 'No encontramos a nadie con ese nombre en tu club.' : 'Todavía no hay otros socios en la app. Compartí el partido por WhatsApp.'}
+          />
+        </>
+      ) : (
+        <p className="notice">No quedan lugares libres para invitar.</p>
+      )}
+
       {error && <p className="error" role="alert">{error}</p>}
-
-      {teammates?.length === 0 && (
-        <p className="muted">Todavía no jugaste con nadie en la app. Compartí el partido por WhatsApp para que se sumen.</p>
-      )}
-
-      {teammates && teammates.length > 0 && (
-        <ul className="player-list">
-          {teammates.map((t) => {
-            const status = inMatch.has(t.id) ? 'in' : statuses[t.id]
-            return (
-              <li key={t.id} className="player-row">
-                <span className="dot dot-lg">{t.fullName.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</span>
-                <div className="player-info">
-                  <strong>{t.fullName}</strong>
-                  <span className="muted">
-                    {CATEGORY_LABELS[t.category]} · {t.matchesTogether === 1 ? '1 partido juntos' : `${t.matchesTogether} partidos juntos`}
-                  </span>
-                </div>
-                {status === 'in' ? (
-                  <span className="pill">Ya está</span>
-                ) : status === 'pending' ? (
-                  <span className="pill">Invitado</span>
-                ) : status === 'accepted' ? (
-                  <span className="pill">Aceptó</span>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn-small btn-primary"
-                    disabled={busyId === t.id}
-                    onClick={() => invite(t)}
-                  >
-                    {status === 'declined' ? 'Reinvitar' : 'Invitar'}
-                  </button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
 
       {justInvited && (
         <div className="notice notice-ok stack-tight" role="status">
-          <span>Listo, invitaste a {firstName(justInvited)}. ¿Le avisás por WhatsApp para que lo vea antes?</span>
-          <a
-            className="btn btn-small btn-whatsapp"
-            href={`https://wa.me/?text=${encodeURIComponent(inviteText(match))}`}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <span>Listo, invitaste a {firstName(justInvited)}. Le guardamos el lugar. ¿Le avisás por WhatsApp para que lo vea antes?</span>
+          <a className="btn btn-small btn-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(inviteText(match))}`} target="_blank" rel="noreferrer">
             Avisar por WhatsApp
           </a>
         </div>
       )}
+
+      {sent.length > 0 && <SentList invitations={sent} busyId={busyId} onWithdraw={withdraw} />}
     </section>
+  )
+})
+
+export default InvitePlayers
+
+function SentList({
+  invitations,
+  busyId,
+  onWithdraw,
+}: {
+  invitations: MatchInvitation[]
+  busyId: string | null
+  onWithdraw: (inv: MatchInvitation) => void
+}) {
+  return (
+    <div className="stack-tight">
+      <span className="field-label">Tus invitaciones</span>
+      <ul className="court-list card">
+        {invitations.map((inv) => (
+          <li key={inv.id}>
+            <div>
+              <strong>{inv.playerName}</strong>
+              <span className="muted">{STATUS_LABEL[inv.status]}</span>
+            </div>
+            {inv.status === 'pending' && (
+              <button type="button" className="btn btn-ghost btn-small" disabled={busyId === inv.id} onClick={() => onWithdraw(inv)}>
+                Cancelar invitación
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
