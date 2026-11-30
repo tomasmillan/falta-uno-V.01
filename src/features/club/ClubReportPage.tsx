@@ -143,7 +143,7 @@ export default function ClubReportPage() {
           </div>
           {totals.pending > 0 && (
             <p className="notice">
-              Hay {totals.pending} partido{totals.pending === 1 ? '' : 's'} sin cerrar en este período. Cerralos en "Hoy" para que entren a facturación.
+              Hay {totals.pending} partido{totals.pending === 1 ? '' : 's'} sin cerrar en este período. Cerralos en "Cierre del día" para que entren a facturación.
             </p>
           )}
 

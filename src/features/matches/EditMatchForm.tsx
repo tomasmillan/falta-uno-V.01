@@ -5,6 +5,8 @@ import { formatDay } from './format'
 import { combineDateTime, localDateKey, localTimeKey, nextDays } from './dateTime'
 import CourtField from './CourtField'
 import { useCourts } from '../club/useCourts'
+import { useDayBlocks } from '../club/useDayBlocks'
+import { blockCoversSlot } from '../../types/domain'
 
 interface Props {
   match: Match
@@ -27,6 +29,9 @@ export default function EditMatchForm({ match, onDone, onCancel }: Props) {
   const [time, setTime] = useState(currentTime)
   const { courts } = useCourts(match.clubId)
   const [courtId, setCourtId] = useState<string | null>(match.courtId)
+  const { blocks } = useDayBlocks(match.clubId, day)
+  const slotStart = combineDateTime(day, time)
+  const blockedCourtIds = new Set(blocks.filter((b) => blockCoversSlot(b, slotStart)).map((b) => b.courtId))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -65,7 +70,7 @@ export default function EditMatchForm({ match, onDone, onCancel }: Props) {
           </select>
         </div>
       </div>
-      <CourtField idPrefix="edit" courts={courts} courtId={courtId} onChange={setCourtId} />
+      <CourtField idPrefix="edit" courts={courts} courtId={courtId} onChange={setCourtId} blockedCourtIds={blockedCourtIds} />
       {error && <p className="error" role="alert">{error}</p>}
       <div className="btn-row">
         <button type="button" className="btn btn-ghost" onClick={onCancel}>Volver</button>

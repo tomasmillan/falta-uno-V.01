@@ -70,6 +70,8 @@ export interface Match {
   lightsUsed: boolean
   /** 'manual' = registered by staff (walk-in). */
   source: MatchSource
+  /** Staff confirmed the court is available for this match. */
+  courtConfirmed: boolean
   createdAt: string
 }
 
@@ -137,3 +139,31 @@ export interface BillingRow {
 }
 
 export const MAX_GUESTS_PER_MATCH = 2
+
+export type BlockReason = 'maintenance' | 'rain' | 'class' | 'event' | 'other'
+
+export const BLOCK_REASON_LABELS: Record<BlockReason, string> = {
+  maintenance: 'Mantenimiento',
+  rain: 'Lluvia',
+  class: 'Clase',
+  event: 'Evento del club',
+  other: 'Otro motivo',
+}
+
+export interface CourtBlock {
+  id: string
+  courtId: string
+  startsAt: string
+  endsAt: string
+  reason: BlockReason
+  note: string | null
+}
+
+/** A match occupies a 90-minute slot. */
+export const SLOT_MINUTES = 90
+
+/** True if the block overlaps the 90-minute slot starting at `start`. */
+export const blockCoversSlot = (block: Pick<CourtBlock, 'startsAt' | 'endsAt'>, start: Date) => {
+  const slotEnd = start.getTime() + SLOT_MINUTES * 60_000
+  return new Date(block.startsAt).getTime() < slotEnd && new Date(block.endsAt).getTime() > start.getTime()
+}

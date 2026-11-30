@@ -16,6 +16,7 @@ export interface MatchRow {
   played_status: PlayedStatus
   lights_used: boolean
   source: MatchSource
+  court_confirmed: boolean
   created_at: string
   match_guests: { id: string; name: string; host_player_id: string | null }[]
   match_players: {
@@ -26,7 +27,7 @@ export interface MatchRow {
 
 export const MATCH_SELECT = `
   id, club_id, created_by, starts_at, court_id, court_label, category_max, category_min, match_type, status, guest_count,
-  played_status, lights_used, source, created_at,
+  played_status, lights_used, source, court_confirmed, created_at,
   match_guests ( id, name, host_player_id ),
   match_players ( joined_at, profiles ( id, full_name, category, preferred_side ) )
 `
@@ -47,6 +48,7 @@ export const toMatch = (row: MatchRow): Match => ({
   playedStatus: row.played_status,
   lightsUsed: row.lights_used,
   source: row.source,
+  courtConfirmed: row.court_confirmed,
   createdAt: row.created_at,
   players: row.match_players
     .filter((mp) => mp.profiles)
@@ -181,6 +183,10 @@ export function matchErrorMessage(error: unknown): string {
     not_in_match: 'Tenés que estar anotado para invitar.',
     invitation_not_found: 'No encontramos esa invitación.',
     invitation_already_answered: 'Ya respondiste esta invitación.',
+    court_blocked: 'Esa cancha está bloqueada en ese turno (mantenimiento u otro motivo). Elegí otra.',
+    court_has_match: 'Hay un partido en esa cancha en ese horario. Movelo o cancelalo antes de bloquearla.',
+    no_court: 'Primero asignale una cancha al partido.',
+    invalid_block_range: 'El horario de fin tiene que ser después del de inicio.',
     court_not_found: 'Esa cancha ya no está disponible. Elegí otra.',
     too_many_guests: 'Podés anotar hasta 2 amigos.',
     not_club_staff: 'Solo el equipo del club puede hacer esto.',

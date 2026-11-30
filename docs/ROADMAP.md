@@ -32,7 +32,7 @@ Success: 10 real players, 5 matches completed through the app in the first two w
 - [x] WhatsApp message link to nudge the invitee
 - Later: friend network, automatic notifications (push, email, WhatsApp API)
 
-## v0.2 — Club version: billing (in review)
+## v0.2 — Club version: billing (done)
 
 Built from the court manager's interview (Nov 2026): his biggest pain is the manual Excel of who played, guests of members that never get billed, and lights usage.
 
@@ -44,11 +44,20 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Manual walk-in matches
 - [x] Billing report by day / week / month: totals, per-member summary, detail, CSV for Excel
 
-## v0.2.1 — Club version: daily agenda
+## v0.2.1 — Club version: daily agenda (in review)
 
-- Court grid for the day: confirmed, to confirm and open matches
-- Maintenance blocks per court with time range
-- Staff confirms court availability (replaces checking OpenKey by hand)
+- [x] Agenda grid for staff: courts × slots, confirmed / to confirm / with open spots / blocked / free
+- [x] Court blocks with reason and end time (maintenance, rain, class, event); blocked courts can't be picked
+- [x] Staff confirms courts; changing court or time resets the confirmation; players see the status
+- [x] Matches without a court listed for staff to assign one
+
+## v0.2.2 — Notifications and invitations
+
+- In-app notification bell with history + push notifications on phones (iPhone needs the app installed)
+- Invite any member of your club, or anyone you've played with (search by name); not strangers
+- Invite by tapping the empty "Lugar libre" spot
+- Invitee confirms with "Juego / No puedo" from the notification
+- Google profile photo on avatars (own photo upload later)
 
 ## v0.3 — Tournaments
 
@@ -74,7 +83,7 @@ Ideas collected so far, placed where they become possible. Strategy: be the best
 | --- | --- | --- | --- |
 | v0.1 (done) | Open matches by category, player profile | — | — |
 | v0.2 | "Mis partidos": match history and matches played (requested by a pilot tester) | Court agenda for staff, usage reports for the club (matches, occupancy, active players) | — |
-| v0.3 | Results per match, ranking from results, player stats (requested by a pilot tester) | — | Tournaments and "americanos": brackets, results, standings |
+| v0.3 | Results entered by players (confirmed by the other team or staff), ranking, player stats, "Mis partidos" history | — | Tournaments and "americanos": brackets, results, standings |
 | v1.0 | Real-time availability grid, split payments, court pre-booking with a confirmation deadline (2 h) and a small fee if not confirmed | Unified calendar (app + manual bookings), recurring fixed slots, cancellation rules and deposits, cash and revenue reports | WhatsApp confirmations and payment links |
 | Later | Club search and map (location, court type, price), automatic notifications (reminders, freed slots, rain) | Equipment rental (balls, rackets) | Loyalty points and discounts |
 
@@ -101,3 +110,5 @@ Tracked with SQL queries on Supabase (no dashboard yet): matches created, matche
 | 2026-11-18 | Invitations option A: invite past teammates in-app, WhatsApp link by hand | Covers most of the need in ~1 week; friend network and automatic notifications later |
 | 2026-11-27 | v0.2 starts with billing, not the agenda | Court manager's #1 pain; unbilled guests and lights make the app pay for itself in the club pitch |
 | 2026-11-27 | create_match_v2 / update_match_v2 alongside the old functions | The live app keeps working between running the migration and merging the PR |
+| 2026-11-30 | Invitations: same club or past teammates only | Keeps v0.1.3's privacy rule while letting players reach any neighbour |
+| 2026-11-30 | Google photo now, own photo upload later | Free with Google sign-in; uploads need storage and moderation |

@@ -8,10 +8,12 @@ interface Props {
   onChange: (courtId: string | null) => void
   /** Courts already used in the chosen slot (shown as taken). */
   takenCourtIds?: Set<string>
+  /** Courts blocked by the club in the chosen slot (maintenance, rain…). */
+  blockedCourtIds?: Set<string>
 }
 
 /** Court picker from the club's list, with "A definir" for courts not booked yet. */
-export default function CourtField({ idPrefix, courts, courtId, onChange, takenCourtIds }: Props) {
+export default function CourtField({ idPrefix, courts, courtId, onChange, takenCourtIds, blockedCourtIds }: Props) {
   return (
     <div className="field">
       <label htmlFor={`${idPrefix}-court`}>Cancha</label>
@@ -23,9 +25,10 @@ export default function CourtField({ idPrefix, courts, courtId, onChange, takenC
         <option value="">A definir</option>
         {courts.map((c) => {
           const taken = takenCourtIds?.has(c.id) && c.id !== courtId
+          const blocked = blockedCourtIds?.has(c.id)
           return (
-            <option key={c.id} value={c.id} disabled={taken}>
-              {c.name}{c.hasLights ? ' · con luz' : ''}{taken ? ' (ocupada)' : ''}
+            <option key={c.id} value={c.id} disabled={taken || blocked}>
+              {c.name}{c.hasLights ? ' · con luz' : ''}{blocked ? ' (no disponible)' : taken ? ' (ocupada)' : ''}
             </option>
           )
         })}

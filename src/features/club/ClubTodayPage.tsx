@@ -6,6 +6,7 @@ import { formatTime } from '../matches/format'
 import { localDateKey } from '../matches/dateTime'
 import { closeMatch, fetchDayMatches } from './clubApi'
 import { useCourts } from './useCourts'
+import DayNav from './DayNav'
 
 const STATUS_LABEL = { pending: 'Sin cerrar', played: 'Se jugó', not_played: 'No se jugó' } as const
 
@@ -62,10 +63,7 @@ export default function ClubTodayPage({ profile }: { profile: Profile }) {
 
   return (
     <section className="stack">
-      <div className="field">
-        <label htmlFor="club-day">Día</label>
-        <input id="club-day" type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
-      </div>
+      <DayNav id="club-day" day={day} onChange={setDay} />
 
       {matches && matches.length > 0 && (
         <p className="muted">
