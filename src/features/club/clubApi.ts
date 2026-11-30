@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { BillingRow, Category, ClubRole, Court, Match, MatchSource, PlayedStatus, Profile } from '../../types/domain'
+import type { BillingRow, BlockReason, Category, ClubRole, Court, CourtBlock, Match, MatchSource, PlayedStatus, Profile } from '../../types/domain'
 import { MATCH_SELECT, toMatch, type MatchRow } from '../matches/matchesApi'
 
 function client() {
@@ -153,4 +153,72 @@ export async function fetchBillingReport(from: string, to: string): Promise<Bill
     playedStatus: r.played_status,
     source: r.source,
   }))
+}
+
+// ---------- Agenda: court blocks and confirmations ----------
+
+interface CourtBlockRow {
+  id: string
+  court_id: string
+  starts_at: string
+  ends_at: string
+  reason: BlockReason
+  note: string | null
+}
+
+/** Blocks of the club that overlap a local day ("YYYY-MM-DD"). Readable by any signed-in user. */
+export async function fetchDayBlocks(clubId: string, day: string): Promise<CourtBlock[]> {
+  const [y, m, d] = day.split('-').map(Number)
+  const from = new Date(y, m - 1, d)
+  const to = new Date(y, m - 1, d + 1)
+  const { data, error } = await client()
+    .from('court_blocks')
+    .select('id, court_id, starts_at, ends_at, reason, note')
+    .eq('club_id', clubId)
+    .lt('starts_at', to.toISOString())
+    .gt('ends_at', from.toISOString())
+    .order('starts_at')
+    .returns<CourtBlockRow[]>()
+  if (error) throw error
+  return data.map((b) => ({ id: b.id, courtId: b.court_id, startsAt: b.starts_at, endsAt: b.ends_at, reason: b.reason, note: b.note }))
+}
+
+export async function blockCourt(
+  courtId: string,
+  startsAt: Date,
+  endsAt: Date,
+  reason: BlockReason,
+  note: string,
+) {
+  const { error } = await client().rpc('staff_block_court', {
+    p_court_id: courtId,
+    p_starts_at: startsAt.toISOString(),
+    p_ends_at: endsAt.toISOString(),
+    p_reason: reason,
+    p_note: note,
+  })
+  if (error) throw error
+}
+
+export async function unblockCourt(blockId: string) {
+  const { error } = await client().rpc('staff_unblock_court', { p_block_id: blockId })
+  if (error) throw error
+}
+
+export async function confirmCourt(matchId: string, confirmed: boolean) {
+  const { error } = await client().rpc('staff_confirm_court', { p_match_id: matchId, p_confirmed: confirmed })
+  if (error) throw error
+}
+
+/** Calls `onChange` when court blocks change. Returns an unsubscribe function. */
+export function subscribeToBlocks(onChange: () => void): () => void {
+  const sb = supabase
+  if (!sb) return () => undefined
+  const channel = sb
+    .channel(`court-blocks-${crypto.randomUUID()}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'court_blocks' }, onChange)
+    .subscribe()
+  return () => {
+    sb.removeChannel(channel)
+  }
 }

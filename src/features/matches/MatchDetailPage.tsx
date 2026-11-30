@@ -130,6 +130,11 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
           <p className="notice notice-ok">¡Partido publicado! Compartilo para que se sumen más rápido.</p>
         )}
         {isCancelled && <p className="notice">Este partido fue cancelado.</p>}
+        {!isCancelled && match.courtId && (
+          <p className={`court-status ${match.courtConfirmed ? 'is-confirmed' : ''}`}>
+            {match.courtConfirmed ? '✓ Cancha confirmada por el club' : 'Esperando que el club confirme la cancha'}
+          </p>
+        )}
         {imCreator && !isCancelled && !hasStarted && !editing && (
           <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditing(true)}>
             {match.courtLabel ? 'Editar día, turno o cancha' : 'Cargar cancha o cambiar turno'}

@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import type { ClubRole, Profile } from '../../types/domain'
 import ClubTodayPage from './ClubTodayPage'
+import ClubAgendaPage from './ClubAgendaPage'
 import ClubManualMatchPage from './ClubManualMatchPage'
 import ClubReportPage from './ClubReportPage'
 import ClubCourtsPage from './ClubCourtsPage'
@@ -9,7 +10,8 @@ import ClubTeamPage from './ClubTeamPage'
 /** Staff area. Every action is also checked by the database. */
 export default function ClubLayout({ profile, role }: { profile: Profile; role: ClubRole }) {
   const tabs = [
-    { to: '/club', label: 'Hoy', end: true },
+    { to: '/club', label: 'Agenda', end: true },
+    { to: '/club/cierre', label: 'Cierre del día' },
     { to: '/club/cargar', label: 'Cargar partido' },
     { to: '/club/reporte', label: 'Reporte' },
     ...(role === 'admin'
@@ -33,7 +35,8 @@ export default function ClubLayout({ profile, role }: { profile: Profile; role: 
         ))}
       </nav>
       <Routes>
-        <Route index element={<ClubTodayPage profile={profile} />} />
+        <Route index element={<ClubAgendaPage profile={profile} />} />
+        <Route path="cierre" element={<ClubTodayPage profile={profile} />} />
         <Route path="cargar" element={<ClubManualMatchPage profile={profile} />} />
         <Route path="reporte" element={<ClubReportPage />} />
         {role === 'admin' && <Route path="canchas" element={<ClubCourtsPage profile={profile} />} />}

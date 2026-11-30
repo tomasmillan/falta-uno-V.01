@@ -289,3 +289,32 @@ table.report { width: 100%; border-collapse: collapse; font-size: 13px; }
 .court-list .is-inactive strong { color: var(--color-muted); }
 .court-actions { display: flex; gap: 6px; }
 @media (min-width: 720px) { .app-shell:has(.club-head) { max-width: 960px; } .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Club agenda */
+.court-status { margin: 0; font-size: 14px; font-weight: 600; color: var(--color-muted); }
+.court-status.is-confirmed { color: var(--color-primary); }
+.agenda-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--color-muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-item i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; background: var(--cell-bg); border: 1px solid var(--cell-border, transparent); }
+.legend-item strong { color: var(--color-text); font-variant-numeric: tabular-nums; }
+.cell-confirmed { --cell-bg: var(--color-primary); --cell-fg: var(--color-on-primary); }
+.cell-to-confirm { --cell-bg: var(--color-accent); --cell-fg: var(--color-on-accent); }
+.cell-open { --cell-bg: var(--color-surface); --cell-fg: var(--color-text); --cell-border: var(--color-primary); }
+.cell-blocked { --cell-bg: repeating-linear-gradient(135deg, var(--color-border) 0 6px, transparent 6px 12px); --cell-fg: var(--color-muted); --cell-border: var(--color-border); }
+.cell-free { --cell-bg: transparent; --cell-fg: var(--color-muted); --cell-border: var(--color-border); }
+.agenda-wrap { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
+table.agenda { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 360px; }
+.agenda th { font-size: 13px; font-weight: 700; text-align: left; padding: 6px 4px; white-space: nowrap; }
+.agenda .agenda-time { position: sticky; left: 0; background: var(--color-surface); color: var(--color-muted); font-variant-numeric: tabular-nums; width: 52px; z-index: 1; }
+.agenda td { padding: 0; min-width: 110px; }
+.agenda-cell {
+  width: 100%; min-height: 54px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
+  padding: 6px 8px; border-radius: 8px; border: 1px solid var(--cell-border, transparent); background: var(--cell-bg); color: var(--cell-fg);
+  cursor: pointer; text-align: left; font-size: 12px;
+}
+.agenda-cell.is-selected { outline: 3px solid var(--color-text); outline-offset: 1px; }
+.cell-title { font-weight: 700; }
+.cell-sub { opacity: 0.85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-panel { border-color: var(--color-primary); }
+.agenda-panel .status-chip { align-self: flex-start; background: var(--cell-bg); color: var(--cell-fg); border: 1px solid var(--cell-border, transparent); margin: 0; }
+.agenda-panel p { margin: 0; }

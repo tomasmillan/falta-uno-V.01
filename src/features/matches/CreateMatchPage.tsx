@@ -15,6 +15,8 @@ import { combineDateTime, localDateKey, nextDays } from './dateTime'
 import { useMatches } from './useMatches'
 import CourtField from './CourtField'
 import { useCourts } from '../club/useCourts'
+import { useDayBlocks } from '../club/useDayBlocks'
+import { blockCoversSlot } from '../../types/domain'
 
 const CATEGORIES = (Object.keys(CATEGORY_LABELS).map(Number) as Category[]).sort((a, b) => b - a)
 
@@ -54,7 +56,9 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
   const myConflict = sameSlot.find((m) => m.players.some((p) => p.id === profile.id))
   // A court can hold one match per slot (also enforced by the database).
   const takenCourtIds = new Set(sameSlot.map((m) => m.courtId).filter((id): id is string => !!id))
-  const courtTaken = !!courtId && takenCourtIds.has(courtId)
+  const { blocks } = useDayBlocks(profile.clubId, day)
+  const blockedCourtIds = new Set(blocks.filter((b) => blockCoversSlot(b, startsAt)).map((b) => b.courtId))
+  const courtTaken = !!courtId && (takenCourtIds.has(courtId) || blockedCourtIds.has(courtId))
   const guestsNeeded = 3 - missing
 
   // An open match at the same time whose category range overlaps: better to join it than split players.
@@ -192,9 +196,10 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
           courtId={courtId}
           onChange={setCourtId}
           takenCourtIds={takenCourtIds}
+          blockedCourtIds={blockedCourtIds}
         />
         {courtTaken && (
-          <p className="error" role="alert">Esa cancha ya está ocupada en ese turno. Elegí otra o dejala "A definir".</p>
+          <p className="error" role="alert">Esa cancha no está disponible en ese turno. Elegí otra o dejala "A definir".</p>
         )}
 
         <fieldset className="field">
