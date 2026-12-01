@@ -28,7 +28,17 @@ const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPAB
 
 Deno.serve(async (req) => {
   // Only the database webhook may call this function.
-  if (req.headers.get('x-webhook-secret') !== Deno.env.get('WEBHOOK_SECRET')) {
+  // Safe self-check: only lengths and the start of the PUBLIC key, never the secrets themselves.
+  const expected = Deno.env.get('WEBHOOK_SECRET') ?? ''
+  const received = req.headers.get('x-webhook-secret') ?? ''
+  console.log(
+    '[send-push] check:',
+    `secret set=${expected.length > 0} length=${expected.length}`,
+    `header length=${received.length}`,
+    `vapid public starts=${(Deno.env.get('VAPID_PUBLIC_KEY') ?? '').slice(0, 8)}`,
+    `vapid private set=${!!Deno.env.get('VAPID_PRIVATE_KEY')}`,
+  )
+  if (!expected || received !== expected) {
     console.log('[send-push] rejected: missing or wrong x-webhook-secret header')
     return new Response('Unauthorized', { status: 401 })
   }
