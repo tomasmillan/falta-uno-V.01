@@ -394,3 +394,26 @@ img.avatar-img.is-me { box-shadow: 0 0 0 2px var(--color-accent); }
 .notif-text { display: flex; flex-direction: column; min-width: 0; }
 .notif-text .muted { font-size: 14px; }
 .notif-time { font-size: 12px; color: var(--color-muted); white-space: nowrap; }
+
+/* Pairs (teams) */
+.teams { display: flex; flex-direction: column; gap: 0; }
+.team-side {
+  border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+}
+.team-side.is-mine { border-color: var(--color-primary); }
+.team-head { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
+.team-head .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.team-vs { text-align: center; font-weight: 700; color: var(--color-muted); padding: 6px 0; font-size: 14px; }
+.tap-row {
+  width: 100%; background: none; border: 1.5px solid transparent; padding: 4px; text-align: left; cursor: pointer;
+  color: inherit; font: inherit; border-radius: 10px; box-sizing: border-box;
+}
+.tap-row.is-selected { border-color: var(--color-primary); background: var(--color-bg); }
+.player-list > li:has(> .tap-row) { display: block; }
+.segmented label.is-disabled { opacity: 0.45; }
+@media (min-width: 560px) {
+  .teams { flex-direction: row; align-items: stretch; }
+  .team-wrap { display: flex; flex: 1; min-width: 0; }
+  .team-wrap .team-side { flex: 1; min-width: 0; }
+  .team-vs { align-self: center; padding: 0 8px; }
+}

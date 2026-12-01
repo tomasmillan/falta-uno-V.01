@@ -67,6 +67,15 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Google profile photo on avatars (initials as fallback)
 - Later: own photo upload; email/WhatsApp notifications
 
+## v0.3.1 — Pairs (in review)
+
+- [x] Every match has two pairs (Pareja 1 vs Pareja 2); existing matches split by arrival order
+- [x] Join or invite on a chosen side; invitations hold a spot on that side
+- [x] Creating a match: first friend is your partner, the rest are rivals
+- [x] Creator or club staff can rearrange pairs (tap two players to swap)
+- [x] "Equilibrar parejas": proposes the most even split by category (guests count with their host's category)
+- Next: results entered by players, confirmed by the other pair or staff → ranking
+
 ## v0.3 — Tournaments
 
 - Admin creates tournaments by category; pairs register
@@ -123,3 +132,4 @@ Tracked with SQL queries on Supabase (no dashboard yet): matches created, matche
 | 2026-11-30 | Invited members confirm before joining; spot held meanwhile | Nobody ends up in a match they didn't accept |
 | 2026-11-30 | Notifications created by database triggers, push sent by an Edge Function webhook | Every path (app, staff, functions) notifies the same way; the client can't skip or fake them |
 | 2026-11-30 | Service worker only for push, no offline cache | Avoids stale versions after each deploy |
+| 2026-12-01 | Pairs: players pick a side, creator/staff can rearrange, balance button as a suggestion | Results and ranking need fixed pairs; picking a side is how players already arrange matches, auto-balance only proposes |

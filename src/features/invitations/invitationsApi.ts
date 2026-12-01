@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { Category, InvitablePlayer, Invitation, InvitationStatus, MatchInvitation, PreferredSide, Teammate } from '../../types/domain'
+import type { Category, InvitablePlayer, Invitation, InvitationStatus, MatchInvitation, PreferredSide, Team, Teammate } from '../../types/domain'
 import { MATCH_SELECT, toMatch, type MatchRow } from '../matches/matchesApi'
 
 function client() {
@@ -41,9 +41,9 @@ export async function fetchReceivedInvitations(userId: string): Promise<Invitati
 export async function fetchMatchInvitations(matchId: string): Promise<MatchInvitation[]> {
   const { data, error } = await client()
     .from('match_invitations')
-    .select('id, invited_player, invited_by, status, invitee:profiles!match_invitations_invited_player_fkey ( full_name )')
+    .select('id, invited_player, invited_by, status, team, invitee:profiles!match_invitations_invited_player_fkey ( full_name )')
     .eq('match_id', matchId)
-    .returns<{ id: string; invited_player: string; invited_by: string; status: InvitationStatus; invitee: { full_name: string } | null }[]>()
+    .returns<{ id: string; invited_player: string; invited_by: string; status: InvitationStatus; team: Team | null; invitee: { full_name: string } | null }[]>()
   if (error) throw error
   return data.map((r) => ({
     id: r.id,
@@ -51,6 +51,7 @@ export async function fetchMatchInvitations(matchId: string): Promise<MatchInvit
     playerName: r.invitee?.full_name ?? 'Jugador',
     invitedBy: r.invited_by,
     status: r.status,
+    team: r.team,
   }))
 }
 
@@ -105,8 +106,9 @@ export async function fetchTeammates(): Promise<Teammate[]> {
   }))
 }
 
-export async function inviteToMatch(matchId: string, playerId: string) {
-  const { error } = await client().rpc('invite_to_match', { p_match_id: matchId, p_player_id: playerId })
+/** With `team`, the invitee's spot is held on that side (otherwise the first side with room). */
+export async function inviteToMatch(matchId: string, playerId: string, team: Team | null = null) {
+  const { error } = await client().rpc('invite_to_match', { p_match_id: matchId, p_player_id: playerId, p_team: team })
   if (error) throw error
 }
 

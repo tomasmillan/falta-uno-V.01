@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { Category, Match, MatchSource, MatchStatus, MatchType, PlayedStatus, PreferredSide } from '../../types/domain'
+import type { Category, Match, MatchSource, MatchStatus, MatchType, PlayedStatus, PreferredSide, Team } from '../../types/domain'
 
 export interface MatchRow {
   id: string
@@ -18,19 +18,22 @@ export interface MatchRow {
   source: MatchSource
   court_confirmed: boolean
   reserved_spots: number
+  reserved_team1: number
+  reserved_team2: number
   created_at: string
-  match_guests: { id: string; name: string; host_player_id: string | null }[]
+  match_guests: { id: string; name: string; host_player_id: string | null; team: Team | null }[]
   match_players: {
     joined_at: string
+    team: Team | null
     profiles: { id: string; full_name: string; category: number; preferred_side: PreferredSide; avatar_url: string | null } | null
   }[]
 }
 
 export const MATCH_SELECT = `
   id, club_id, created_by, starts_at, court_id, court_label, category_max, category_min, match_type, status, guest_count,
-  played_status, lights_used, source, court_confirmed, reserved_spots, created_at,
-  match_guests ( id, name, host_player_id ),
-  match_players ( joined_at, profiles ( id, full_name, category, preferred_side, avatar_url ) )
+  played_status, lights_used, source, court_confirmed, reserved_spots, reserved_team1, reserved_team2, created_at,
+  match_guests ( id, name, host_player_id, team ),
+  match_players ( joined_at, team, profiles ( id, full_name, category, preferred_side, avatar_url ) )
 `
 
 export const toMatch = (row: MatchRow): Match => ({
@@ -45,12 +48,14 @@ export const toMatch = (row: MatchRow): Match => ({
   type: row.match_type,
   status: row.status,
   guestCount: row.guest_count,
-  guests: (row.match_guests ?? []).map((g) => ({ id: g.id, name: g.name, hostPlayerId: g.host_player_id })),
+  guests: (row.match_guests ?? []).map((g) => ({ id: g.id, name: g.name, hostPlayerId: g.host_player_id, team: g.team ?? 1 })),
   playedStatus: row.played_status,
   lightsUsed: row.lights_used,
   source: row.source,
   courtConfirmed: row.court_confirmed,
   reservedSpots: row.reserved_spots ?? 0,
+  reservedTeam1: row.reserved_team1 ?? 0,
+  reservedTeam2: row.reserved_team2 ?? 0,
   createdAt: row.created_at,
   players: row.match_players
     .filter((mp) => mp.profiles)
@@ -61,6 +66,7 @@ export const toMatch = (row: MatchRow): Match => ({
       preferredSide: mp.profiles!.preferred_side,
       avatarUrl: mp.profiles!.avatar_url,
       joinedAt: mp.joined_at,
+      team: mp.team ?? 1,
     }))
     .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt)),
 })
@@ -100,18 +106,18 @@ export interface NewMatchInput {
   categoryMax: Category
   categoryMin: Category
   type: MatchType
-  /** Names of friends who are already confirmed but don't use the app. */
-  guestNames: string[]
+  /** Friends who are already confirmed but don't use the app, with their side. */
+  guests: { name: string; team: Team }[]
 }
 
 export async function createMatch(input: NewMatchInput): Promise<string> {
-  const { data, error } = await client().rpc('create_match_v2', {
+  const { data, error } = await client().rpc('create_match_v3', {
     p_starts_at: input.startsAt.toISOString(),
     p_court_id: input.courtId,
     p_category_max: input.categoryMax,
     p_category_min: input.categoryMin,
     p_match_type: input.type,
-    p_guest_names: input.guestNames,
+    p_guests: input.guests,
   })
   if (error) throw error
   return data as string
@@ -127,8 +133,17 @@ export async function updateMatch(id: string, startsAt: Date, courtId: string | 
   if (error) throw error
 }
 
-export async function joinMatch(id: string) {
-  const { error } = await client().rpc('join_match', { p_match_id: id })
+/** Join a match; with `team`, on that side (otherwise the first side with room). */
+export async function joinMatch(id: string, team: Team | null = null) {
+  const { error } = await client().rpc('join_match', { p_match_id: id, p_team: team })
+  if (error) throw error
+}
+
+export type TeamAssignment = { kind: 'player' | 'guest'; id: string; team: Team }
+
+/** Creator or club staff: set the side of everyone in the match. */
+export async function setTeams(id: string, assignments: TeamAssignment[]) {
+  const { error } = await client().rpc('set_teams', { p_match_id: id, p_assignments: assignments })
   if (error) throw error
 }
 
@@ -162,6 +177,7 @@ export function subscribeToMatches(onChange: () => void): () => void {
     .channel(`matches-feed-${crypto.randomUUID()}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'match_players' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'match_guests' }, onChange)
     .subscribe()
   return () => {
     sb.removeChannel(channel)
@@ -177,7 +193,7 @@ export function matchErrorMessage(error: unknown): string {
     match_started: 'Este partido ya empezó.',
     match_not_found: 'No encontramos el partido.',
     creator_cannot_leave: 'Armaste este partido: si no podés ir, cancelalo.',
-    not_match_creator: 'Solo quien armó el partido puede cancelarlo.',
+    not_match_creator: 'Solo quien armó el partido (o el club) puede hacer esto.',
     starts_in_past: 'Elegí un horario que todavía no haya pasado.',
     profile_required: 'Completá tu perfil antes de sumarte.',
     already_invited: 'Ya lo invitaste a este partido.',
@@ -186,6 +202,8 @@ export function matchErrorMessage(error: unknown): string {
     not_in_match: 'Tenés que estar anotado para invitar.',
     invitation_not_found: 'No encontramos esa invitación.',
     invitation_already_answered: 'Ya respondiste esta invitación.',
+    team_full: 'Esa pareja ya está completa. Elegí el otro lado.',
+    invalid_teams: 'Las parejas cambiaron mientras las acomodabas. Probá de nuevo.',
     spots_reserved: 'Los lugares que quedan están reservados para jugadores invitados.',
     court_blocked: 'Esa cancha está bloqueada en ese turno (mantenimiento u otro motivo). Elegí otra.',
     court_has_match: 'Hay un partido en esa cancha en ese horario. Movelo o cancelalo antes de bloquearla.',

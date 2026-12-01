@@ -8,6 +8,7 @@ import {
   type Category,
   type MatchType,
   type Profile,
+  type Team,
 } from '../../types/domain'
 import { createMatch, matchErrorMessage } from './matchesApi'
 import { formatDay, formatDayInSentence, formatTime } from './format'
@@ -21,6 +22,11 @@ import { inviteToMatch } from '../invitations/invitationsApi'
 import { blockCoversSlot } from '../../types/domain'
 
 type FriendSlot = { kind: 'guest'; name: string } | { kind: 'member'; id: string; name: string }
+
+// The first friend is your partner (pair 1, with you); the others are the rivals (pair 2).
+const friendTeam = (index: number): Team => (index === 0 ? 1 : 2)
+const friendLabel = (index: number, total: number) =>
+  index === 0 ? 'Tu pareja' : total > 2 ? `Rival ${index}` : 'Rival'
 
 const CATEGORIES = (Object.keys(CATEGORY_LABELS).map(Number) as Category[]).sort((a, b) => b - a)
 
@@ -93,8 +99,8 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
       setError('Escribí el nombre de cada amigo que ya está confirmado, o elegilo de la lista si tiene la app.')
       return
     }
-    const names = slots.filter((f) => f.kind === 'guest').map((f) => f.name.trim())
-    const memberIds = slots.flatMap((f) => (f.kind === 'member' ? [f.id] : []))
+    const guests = slots.flatMap((f, i) => (f.kind === 'guest' ? [{ name: f.name.trim(), team: friendTeam(i) }] : []))
+    const members = slots.flatMap((f, i) => (f.kind === 'member' ? [{ id: f.id, team: friendTeam(i) }] : []))
     if (myConflict || courtTaken) return
     if (duplicate && !ignoreDuplicate) return
     setSaving(true)
@@ -106,12 +112,12 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
         categoryMax,
         categoryMin,
         type,
-        guestNames: names,
+        guests,
       })
       // Friends with the app get an invitation; their spot is held until they answer.
-      for (const memberId of memberIds) {
+      for (const member of members) {
         try {
-          await inviteToMatch(id, memberId)
+          await inviteToMatch(id, member.id, member.team)
         } catch {
           // The match exists; the creator can invite again from the match screen.
         }
@@ -195,7 +201,7 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
               const pickedIds = new Set(friends.flatMap((f) => (f.kind === 'member' ? [f.id] : [])))
               return (
                 <div className="field" key={i}>
-                  <label htmlFor={`guest-${i}`}>Tu amigo {guestsNeeded > 1 ? i + 1 : ''}</label>
+                  <label htmlFor={`guest-${i}`}>{friendLabel(i, guestsNeeded)}</label>
                   {slot.kind === 'member' ? (
                     <div className="member-chip">
                       <span>
@@ -230,7 +236,10 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
                 </div>
               )
             })}
-            <span className="hint">Si tiene la app, elegilo de la lista y le llega una invitación. Si no, queda como tu invitado.</span>
+            <span className="hint">
+              {guestsNeeded > 1 ? 'El primero juega con vos; los demás, enfrente. Después podés reacomodar las parejas. ' : ''}
+              Si tiene la app, elegilo de la lista y le llega una invitación. Si no, queda como tu invitado.
+            </span>
           </div>
         )}
 
