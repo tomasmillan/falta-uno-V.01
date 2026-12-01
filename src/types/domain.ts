@@ -36,12 +36,19 @@ export interface MatchPlayer {
   preferredSide: PreferredSide
   joinedAt: string
   avatarUrl: string | null
+  /** Side of the court: pair 1 or pair 2. */
+  team: Team
 }
+
+/** A match has two pairs (teams) of two players each. */
+export type Team = 1 | 2
+export const TEAM_SIZE = 2
 
 export interface MatchGuest {
   id: string
   name: string
   hostPlayerId: string | null
+  team: Team
 }
 
 export type PlayedStatus = 'pending' | 'played' | 'not_played'
@@ -77,6 +84,9 @@ export interface Match {
   courtConfirmed: boolean
   /** Spots held by pending invitations (see reservedSpotsNow for the time rule). */
   reservedSpots: number
+  /** Spots held by pending invitations on each side. */
+  reservedTeam1: number
+  reservedTeam2: number
   createdAt: string
 }
 
@@ -196,6 +206,7 @@ export interface MatchInvitation {
   playerName: string
   invitedBy: string
   status: InvitationStatus
+  team: Team | null
 }
 
 export type NotificationType =
@@ -217,3 +228,9 @@ export interface AppNotification {
   read: boolean
   createdAt: string
 }
+
+/** Spots held by pending invitations on one side (0 within 2 hours of the start, like reservedSpotsNow). */
+export const reservedOnTeamNow = (match: Pick<Match, 'reservedTeam1' | 'reservedTeam2' | 'startsAt'>, team: Team) =>
+  new Date(match.startsAt).getTime() - 2 * 60 * 60 * 1000 > Date.now()
+    ? team === 1 ? match.reservedTeam1 : match.reservedTeam2
+    : 0

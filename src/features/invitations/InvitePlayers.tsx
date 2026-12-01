@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useEffect, useState } from 'react'
-import type { InvitablePlayer, Match, MatchInvitation } from '../../types/domain'
-import { missingPlayers } from '../../types/domain'
+import type { InvitablePlayer, Match, MatchInvitation, Team } from '../../types/domain'
+import { missingPlayers, reservedOnTeamNow, TEAM_SIZE } from '../../types/domain'
 import { matchErrorMessage } from '../matches/matchesApi'
 import { firstName, formatDayInSentence, formatTime } from '../matches/format'
 import { cancelInvitation, fetchMatchInvitations, inviteToMatch, subscribeToInvitations } from './invitationsApi'
@@ -17,10 +17,13 @@ interface Props {
   currentUserId: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Side the invitee will play on; null = the first side with room. */
+  team: Team | null
+  onTeamChange: (team: Team | null) => void
 }
 
 /** Invite club members or past teammates. Their spot is held while they answer. */
-const InvitePlayers = forwardRef<HTMLElement, Props>(function InvitePlayers({ match, currentUserId, open, onOpenChange }, ref) {
+const InvitePlayers = forwardRef<HTMLElement, Props>(function InvitePlayers({ match, currentUserId, open, onOpenChange, team, onTeamChange }, ref) {
   const [query, setQuery] = useState('')
   const [invitations, setInvitations] = useState<MatchInvitation[]>([])
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -44,7 +47,7 @@ const InvitePlayers = forwardRef<HTMLElement, Props>(function InvitePlayers({ ma
     setBusyId(player.id)
     setError(null)
     try {
-      await inviteToMatch(match.id, player.id)
+      await inviteToMatch(match.id, player.id, team)
       setJustInvited(player.fullName)
       setQuery('')
       await load()
@@ -72,12 +75,22 @@ const InvitePlayers = forwardRef<HTMLElement, Props>(function InvitePlayers({ ma
   const pendingIds = new Set(sent.filter((i) => i.status === 'pending').map((i) => i.playerId))
   const exclude = new Set([...match.players.map((p) => p.id), ...pendingIds])
   const canInviteMore = missingPlayers(match) > 0
+  const sideLoad = (t: Team) =>
+    match.players.filter((p) => p.team === t).length + match.guests.filter((g) => g.team === t).length + reservedOnTeamNow(match, t)
 
   if (!open) {
     return (
       <>
         {sent.length > 0 && <SentList invitations={sent} busyId={busyId} onWithdraw={withdraw} />}
-        <button type="button" className="btn btn-ghost" onClick={() => onOpenChange(true)} disabled={!canInviteMore}>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => {
+            onTeamChange(null)
+            onOpenChange(true)
+          }}
+          disabled={!canInviteMore}
+        >
           {canInviteMore ? 'Invitar jugadores' : 'Los lugares que quedan ya están reservados'}
         </button>
       </>
@@ -94,6 +107,20 @@ const InvitePlayers = forwardRef<HTMLElement, Props>(function InvitePlayers({ ma
 
       {canInviteMore ? (
         <>
+          <fieldset className="field">
+            <legend>¿De qué lado juega?</legend>
+            <div className="segmented">
+              {([null, 1, 2] as (Team | null)[]).map((t) => {
+                const sideFull = t !== null && sideLoad(t) >= TEAM_SIZE
+                return (
+                  <label key={t ?? 0} className={`${team === t ? 'is-selected' : ''} ${sideFull ? 'is-disabled' : ''}`}>
+                    <input type="radio" name="invite-team" checked={team === t} disabled={sideFull} onChange={() => onTeamChange(t)} />
+                    {t === null ? 'Donde haya lugar' : `Pareja ${t}`}
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
           <div className="field">
             <label htmlFor="invite-search">Buscar por nombre o lote</label>
             <input

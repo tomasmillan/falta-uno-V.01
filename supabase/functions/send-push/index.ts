@@ -28,12 +28,24 @@ const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPAB
 
 Deno.serve(async (req) => {
   // Only the database webhook may call this function.
-  if (req.headers.get('x-webhook-secret') !== Deno.env.get('WEBHOOK_SECRET')) {
+  // Safe self-check: only lengths and the start of the PUBLIC key, never the secrets themselves.
+  const expected = Deno.env.get('WEBHOOK_SECRET') ?? ''
+  const received = req.headers.get('x-webhook-secret') ?? ''
+  console.log(
+    '[send-push] check:',
+    `secret set=${expected.length > 0} length=${expected.length}`,
+    `header length=${received.length}`,
+    `vapid public starts=${(Deno.env.get('VAPID_PUBLIC_KEY') ?? '').slice(0, 8)}`,
+    `vapid private set=${!!Deno.env.get('VAPID_PRIVATE_KEY')}`,
+  )
+  if (!expected || received !== expected) {
+    console.log('[send-push] rejected: missing or wrong x-webhook-secret header')
     return new Response('Unauthorized', { status: 401 })
   }
 
   const payload = await req.json()
   const record = payload?.record as NotificationRecord | undefined
+  console.log('[send-push] webhook received', payload?.type, record?.id)
   if (payload?.type !== 'INSERT' || !record?.user_id) {
     return new Response('Ignored', { status: 200 })
   }
@@ -42,7 +54,11 @@ Deno.serve(async (req) => {
     .from('push_subscriptions')
     .select('id, endpoint, p256dh, auth')
     .eq('user_id', record.user_id)
-  if (error) return new Response(error.message, { status: 500 })
+  if (error) {
+    console.log('[send-push] could not read push_subscriptions:', error.message)
+    return new Response(error.message, { status: 500 })
+  }
+  console.log('[send-push] devices for user:', devices?.length ?? 0)
 
   const message = JSON.stringify({ title: record.title, body: record.body, url: record.url, tag: record.id })
 
@@ -54,6 +70,7 @@ Deno.serve(async (req) => {
         })
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode
+        console.log('[send-push] push service refused a device:', status, (err as { body?: string }).body ?? String(err))
         // The device unsubscribed or the subscription expired: forget it.
         if (status === 404 || status === 410) await supabase.from('push_subscriptions').delete().eq('id', d.id)
         throw err
@@ -62,6 +79,7 @@ Deno.serve(async (req) => {
   )
 
   const sent = results.filter((r) => r.status === 'fulfilled').length
+  console.log('[send-push] sent', sent, 'of', devices?.length ?? 0)
   return new Response(JSON.stringify({ sent, devices: devices?.length ?? 0 }), {
     headers: { 'Content-Type': 'application/json' },
   })
