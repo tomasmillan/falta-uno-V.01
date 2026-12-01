@@ -12,11 +12,13 @@ import {
   type MatchInvitation,
   type Profile,
   type Team,
+  matchHasEnded,
 } from '../../types/domain'
 import Spinner from '../../components/Spinner'
 import { MissingBadge } from './MatchCard'
 import EditMatchForm from './EditMatchForm'
 import TeamsCourt from './TeamsCourt'
+import ResultPanel from './ResultPanel'
 import { useClubRole } from '../club/useClubRole'
 import InvitePlayers from '../invitations/InvitePlayers'
 import { fetchMatchInvitations, respondInvitation } from '../invitations/invitationsApi'
@@ -130,6 +132,8 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
   const canInvite = imIn && !isFull && !isCancelled && !hasStarted
   const canJoin = !imIn && !isFull && !isCancelled && !hasStarted && !myInvite && missing > 0
   const isStaff = clubRole !== null && match.clubId === profile.clubId
+  // Results: once the slot is over, with the four people there.
+  const showResult = !isCancelled && matchHasEnded(match) && match.players.length + match.guestCount === MATCH_SIZE
   const canManage = (imCreator || isStaff) && !isCancelled && !hasStarted
   const saveTeams = (assignments: TeamAssignment[]) => run(() => setTeams(match.id, assignments))
   const openInvite = (team: Team | null = null) => {
@@ -207,6 +211,8 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
           <p className="hint">Cuando estén los cuatro vas a ver el WhatsApp de cada uno.</p>
         )}
       </section>
+
+      {showResult && <ResultPanel match={match} currentUserId={profile.id} isStaff={isStaff} busy={busy} run={run} />}
 
       {error && <p className="error card" role="alert">{error}</p>}
 

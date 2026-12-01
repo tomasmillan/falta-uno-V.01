@@ -87,6 +87,8 @@ export interface Match {
   /** Spots held by pending invitations on each side. */
   reservedTeam1: number
   reservedTeam2: number
+  /** Score loaded after the match, if any. */
+  result: MatchResult | null
   createdAt: string
 }
 
@@ -218,6 +220,11 @@ export type NotificationType =
   | 'match_cancelled'
   | 'match_updated'
   | 'court_confirmed'
+  | 'result_reported'
+  | 'result_confirmed'
+  | 'result_disputed'
+  | 'result_reminder'
+  | 'result_request'
 
 export interface AppNotification {
   id: string
@@ -234,3 +241,28 @@ export const reservedOnTeamNow = (match: Pick<Match, 'reservedTeam1' | 'reserved
   new Date(match.startsAt).getTime() - 2 * 60 * 60 * 1000 > Date.now()
     ? team === 1 ? match.reservedTeam1 : match.reservedTeam2
     : 0
+
+export type ResultStatus = 'pending' | 'confirmed' | 'disputed'
+
+export interface MatchResult {
+  /** Games per set, pair 1 first: set i is team1Games[i] - team2Games[i]. */
+  team1Games: number[]
+  team2Games: number[]
+  winnerTeam: Team
+  status: ResultStatus
+  reportedBy: string | null
+  /** Null when the club loaded it. */
+  reportedTeam: Team | null
+  reportedAt: string
+}
+
+/** Results are confirmed automatically this long after being loaded. */
+export const RESULT_AUTO_CONFIRM_HOURS = 48
+
+/** "6-4 3-6 7-5" (pair 1 first). */
+export const scoreText = (result: Pick<MatchResult, 'team1Games' | 'team2Games'>) =>
+  result.team1Games.map((g, i) => `${g}-${result.team2Games[i]}`).join(' ')
+
+/** The 90-minute slot is over, so the score can be loaded. */
+export const matchHasEnded = (match: Pick<Match, 'startsAt'>) =>
+  new Date(match.startsAt).getTime() + SLOT_MINUTES * 60 * 1000 < Date.now()

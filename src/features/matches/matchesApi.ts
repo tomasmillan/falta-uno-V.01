@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { Category, Match, MatchSource, MatchStatus, MatchType, PlayedStatus, PreferredSide, Team } from '../../types/domain'
+import type { Category, Match, MatchResult, MatchSource, MatchStatus, MatchType, PlayedStatus, PreferredSide, Team } from '../../types/domain'
 
 export interface MatchRow {
   id: string
@@ -22,6 +22,7 @@ export interface MatchRow {
   reserved_team2: number
   created_at: string
   match_guests: { id: string; name: string; host_player_id: string | null; team: Team | null }[]
+  match_results: ResultRow | ResultRow[] | null
   match_players: {
     joined_at: string
     team: Team | null
@@ -29,10 +30,36 @@ export interface MatchRow {
   }[]
 }
 
+interface ResultRow {
+  team1_games: number[]
+  team2_games: number[]
+  winner_team: Team
+  status: MatchResult['status']
+  reported_by: string | null
+  reported_team: Team | null
+  reported_at: string
+}
+
+/** PostgREST returns a one-to-one embed as an object; be safe if it comes as a list. */
+function toResult(raw: ResultRow | ResultRow[] | null): MatchResult | null {
+  const r = Array.isArray(raw) ? raw[0] : raw
+  if (!r) return null
+  return {
+    team1Games: r.team1_games,
+    team2Games: r.team2_games,
+    winnerTeam: r.winner_team,
+    status: r.status,
+    reportedBy: r.reported_by,
+    reportedTeam: r.reported_team,
+    reportedAt: r.reported_at,
+  }
+}
+
 export const MATCH_SELECT = `
   id, club_id, created_by, starts_at, court_id, court_label, category_max, category_min, match_type, status, guest_count,
   played_status, lights_used, source, court_confirmed, reserved_spots, reserved_team1, reserved_team2, created_at,
   match_guests ( id, name, host_player_id, team ),
+  match_results ( team1_games, team2_games, winner_team, status, reported_by, reported_team, reported_at ),
   match_players ( joined_at, team, profiles ( id, full_name, category, preferred_side, avatar_url ) )
 `
 
@@ -56,6 +83,7 @@ export const toMatch = (row: MatchRow): Match => ({
   reservedSpots: row.reserved_spots ?? 0,
   reservedTeam1: row.reserved_team1 ?? 0,
   reservedTeam2: row.reserved_team2 ?? 0,
+  result: toResult(row.match_results),
   createdAt: row.created_at,
   players: row.match_players
     .filter((mp) => mp.profiles)
@@ -139,6 +167,22 @@ export async function joinMatch(id: string, team: Team | null = null) {
   if (error) throw error
 }
 
+/** A player of the match (or club staff) loads the score; pair 1's games first. */
+export async function reportResult(id: string, team1Games: number[], team2Games: number[]) {
+  const { error } = await client().rpc('report_result', {
+    p_match_id: id,
+    p_team1_games: team1Games,
+    p_team2_games: team2Games,
+  })
+  if (error) throw error
+}
+
+/** The other pair (or club staff) confirms or rejects the loaded score. */
+export async function respondResult(id: string, confirm: boolean) {
+  const { error } = await client().rpc('respond_result', { p_match_id: id, p_confirm: confirm })
+  if (error) throw error
+}
+
 export type TeamAssignment = { kind: 'player' | 'guest'; id: string; team: Team }
 
 /** Creator or club staff: set the side of everyone in the match. */
@@ -178,6 +222,7 @@ export function subscribeToMatches(onChange: () => void): () => void {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'match_players' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'match_guests' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'match_results' }, onChange)
     .subscribe()
   return () => {
     sb.removeChannel(channel)
@@ -202,6 +247,13 @@ export function matchErrorMessage(error: unknown): string {
     not_in_match: 'Tenés que estar anotado para invitar.',
     invitation_not_found: 'No encontramos esa invitación.',
     invitation_already_answered: 'Ya respondiste esta invitación.',
+    match_not_finished: 'El resultado se carga cuando termina el partido.',
+    match_incomplete: 'Para cargar el resultado tienen que haber jugado los cuatro.',
+    invalid_score: 'Revisá el resultado: cada set tiene que tener un ganador y alguna pareja tiene que ganar más sets.',
+    result_already_confirmed: 'Este resultado ya está confirmado.',
+    result_waiting_you: 'La otra pareja ya cargó el resultado: confirmalo o rechazalo.',
+    result_not_found: 'Todavía no cargaron el resultado.',
+    not_allowed: 'No podés hacer esto con este resultado.',
     team_full: 'Esa pareja ya está completa. Elegí el otro lado.',
     invalid_teams: 'Las parejas cambiaron mientras las acomodabas. Probá de nuevo.',
     spots_reserved: 'Los lugares que quedan están reservados para jugadores invitados.',
