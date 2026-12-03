@@ -134,7 +134,11 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
   const isStaff = clubRole !== null && match.clubId === profile.clubId
   // Results: once the slot is over, with the four people there.
   const showResult = !isCancelled && matchHasEnded(match) && match.players.length + match.guestCount === MATCH_SIZE
-  const canManage = (imCreator || isStaff) && !isCancelled && !hasStarted
+  // Before the match; after it, until there's a result (the club: until it's confirmed).
+  const canManage =
+    (imCreator || isStaff) &&
+    !isCancelled &&
+    (!hasStarted || !match.result || (isStaff && match.result.status !== 'confirmed'))
   const saveTeams = (assignments: TeamAssignment[]) => run(() => setTeams(match.id, assignments))
   const openInvite = (team: Team | null = null) => {
     setInviteTeam(team)

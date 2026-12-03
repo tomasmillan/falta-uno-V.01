@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { MATCH_SLOTS, MATCH_SIZE, type Profile } from '../../types/domain'
+import { Link } from 'react-router-dom'
+import { MATCH_SLOTS, MATCH_SIZE, type MatchType, type Profile } from '../../types/domain'
 import { matchErrorMessage } from '../matches/matchesApi'
 import { combineDateTime, localDateKey } from '../matches/dateTime'
 import CourtField from '../matches/CourtField'
@@ -26,6 +27,9 @@ export default function ClubManualMatchPage({ profile }: { profile: Profile }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
+  const [type, setType] = useState<MatchType>('friendly')
+  // A competitive match with four people: next step is pairs and result on the match screen.
+  const [nextStep, setNextStep] = useState<string | null>(null)
 
   useEffect(() => {
     fetchClubPlayers(profile.clubId).then(setPlayers).catch(() => setError('No pudimos cargar los socios.'))
@@ -53,6 +57,7 @@ export default function ClubManualMatchPage({ profile }: { profile: Profile }) {
     event.preventDefault()
     setError(null)
     setDone(null)
+    setNextStep(null)
     if (total === 0) {
       setError('Agregá al menos un socio o un invitado.')
       return
@@ -63,16 +68,19 @@ export default function ClubManualMatchPage({ profile }: { profile: Profile }) {
     }
     setSaving(true)
     try {
-      await createManualMatch({
+      const id = await createManualMatch({
         startsAt: combineDateTime(day, time),
         courtId,
         playerIds: selected,
         guests: guests.map((g) => ({ name: g.name, hostPlayerId: g.hostPlayerId || null })),
         played,
         lights,
+        type,
       })
       setDone(`Partido de las ${time} cargado.`)
+      if (type === 'competitive' && total === MATCH_SIZE) setNextStep(id)
       reset()
+      setType('friendly')
     } catch (e) {
       setError(matchErrorMessage(e))
     } finally {
@@ -174,6 +182,23 @@ export default function ClubManualMatchPage({ profile }: { profile: Profile }) {
         )}
       </div>
 
+      <fieldset className="field">
+        <legend>Tipo</legend>
+        <div className="segmented">
+          {(['friendly', 'competitive'] as MatchType[]).map((t) => (
+            <label key={t} className={type === t ? 'is-selected' : ''}>
+              <input type="radio" name="manual-type" checked={type === t} onChange={() => setType(t)} />
+              {t === 'friendly' ? 'Amistoso' : 'Competitivo'}
+            </label>
+          ))}
+        </div>
+        <span className="hint">
+          {type === 'competitive'
+            ? 'Suma al ranking. Después de guardarlo, armá las parejas y cargá el resultado.'
+            : 'No suma al ranking.'}
+        </span>
+      </fieldset>
+
       <label className="check">
         <input type="checkbox" checked={played} onChange={(e) => setPlayed(e.target.checked)} />
         Ya se jugó
@@ -187,6 +212,11 @@ export default function ClubManualMatchPage({ profile }: { profile: Profile }) {
 
       {error && <p className="error" role="alert">{error}</p>}
       {done && <p className="success" role="status">{done}</p>}
+      {nextStep && (
+        <Link to={`/partidos/${nextStep}`} className="btn btn-ghost">
+          Armar parejas y cargar resultado
+        </Link>
+      )}
       <button type="submit" className="btn btn-primary" disabled={saving}>
         {saving ? 'Guardando…' : 'Guardar partido'}
       </button>
