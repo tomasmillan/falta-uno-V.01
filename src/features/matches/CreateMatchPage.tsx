@@ -265,6 +265,9 @@ export default function CreateMatchPage({ profile }: { profile: Profile }) {
               </label>
             ))}
           </div>
+          <span className="hint">
+            {type === 'competitive' ? 'Suma al ranking cuando se confirme el resultado.' : 'No suma al ranking.'}
+          </span>
         </fieldset>
 
         {myConflict && (

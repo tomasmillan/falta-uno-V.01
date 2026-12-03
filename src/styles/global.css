@@ -426,3 +426,19 @@ img.avatar-img.is-me { box-shadow: 0 0 0 2px var(--color-accent); }
 .score-table thead th { font-size: 12px; color: var(--color-muted); font-weight: 500; }
 .score-table tr.is-winner th, .score-table tr.is-winner td { font-weight: 700; }
 .score-form input { width: 44px; text-align: center; font-size: 18px; padding: 8px 0; }
+
+/* Ranking */
+.ranking { list-style: none; margin: 0; padding: 4px 12px; }
+.ranking-row {
+  display: grid; grid-template-columns: 28px 36px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--color-border);
+}
+.ranking-row:last-child { border-bottom: 0; }
+.ranking-row.is-me { background: var(--color-bg); margin: 0 -12px; padding: 10px 12px; }
+.ranking-pos { font-weight: 700; color: var(--color-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.ranking-rating { font-size: 18px; font-variant-numeric: tabular-nums; }
+.rating-delta { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rating-delta.is-up { color: var(--color-primary); }
+.rating-delta.is-down { color: var(--color-muted); }
+.trophy { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--color-text); }
+.trophy:hover { background: var(--color-surface); }
