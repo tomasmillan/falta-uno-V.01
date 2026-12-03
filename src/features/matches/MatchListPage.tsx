@@ -4,6 +4,7 @@ import { CATEGORY_LABELS, isInCategoryRange, missingPlayers, type Profile } from
 import Spinner from '../../components/Spinner'
 import InstallHint from '../../components/InstallHint'
 import MatchCard from './MatchCard'
+import ListTabs from './ListTabs'
 import { formatDay } from './format'
 import { useMatches } from './useMatches'
 
@@ -31,7 +32,8 @@ export default function MatchListPage({ profile }: { profile: Profile }) {
   return (
     <main className="stack">
       <InstallHint />
-      <h2>Partidos</h2>
+      <ListTabs />
+      <h2>Próximos partidos</h2>
       <div className="chips" role="group" aria-label="Filtrar partidos">
         {filters.map((f) => (
           <button

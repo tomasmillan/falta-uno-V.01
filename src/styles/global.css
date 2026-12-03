@@ -442,3 +442,22 @@ img.avatar-img.is-me { box-shadow: 0 0 0 2px var(--color-accent); }
 .rating-delta.is-down { color: var(--color-muted); }
 .trophy { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--color-text); }
 .trophy:hover { background: var(--color-surface); }
+
+/* Tabs: Próximos · Mis partidos */
+.list-tabs {
+  display: flex; gap: 4px; padding: 4px; border-radius: 10px;
+  border: 1px solid var(--color-border); background: var(--color-surface);
+}
+.list-tabs a {
+  flex: 1; text-align: center; padding: 9px 4px; border-radius: 7px; text-decoration: none;
+  font-weight: 600; color: var(--color-text); font-size: 15px;
+}
+.list-tabs a.is-selected { background: var(--color-text); color: var(--color-bg); }
+
+/* History */
+.history-summary { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 8px; }
+.history-summary > * { display: flex; flex-direction: column; text-decoration: none; color: inherit; }
+.history-summary strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.history-outcome { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.pill-action { background: var(--color-primary); color: var(--color-on-primary); align-self: flex-start; }
+.history-card .pill { align-self: flex-start; }

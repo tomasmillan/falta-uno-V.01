@@ -6,6 +6,7 @@ import LoginPage from '../features/auth/LoginPage'
 import OnboardingPage from '../features/profile/OnboardingPage'
 import ProfilePage from '../features/profile/ProfilePage'
 import RankingPage from '../features/ranking/RankingPage'
+import HistoryPage from '../features/history/HistoryPage'
 import { useProfile } from '../features/profile/useProfile'
 import { CATEGORY_LABELS, type Profile } from '../types/domain'
 import Spinner from '../components/Spinner'
@@ -87,6 +88,7 @@ export default function App() {
             />
           }
         />
+        <Route path="/mis-partidos" element={<HistoryPage profile={profile} />} />
         <Route path="/ranking" element={<RankingPage profile={profile} />} />
         <Route path="/invitaciones" element={<Navigate to="/avisos" replace />} />
         {clubRole && <Route path="/club/*" element={<ClubLayout profile={profile} role={clubRole} />} />}

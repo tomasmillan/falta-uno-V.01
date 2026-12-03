@@ -82,13 +82,19 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Reminder at 24 h to the other pair and the club; confirmed automatically at 48 h (pg_cron, hourly)
 - [x] A confirmed result marks the match as played for billing
 
-## v0.3.3 — Ranking (in review)
+## v0.3.3 — Ranking (done)
 
 - [x] ELO-style level per player, starting from the category (8va = 1000 … 1ra = 1700)
 - [x] Only competitive matches with a confirmed result count; first 5 matches are "provisional" (K = 40, then 20)
 - [x] Guests count with their host's starting level; corrected results undo and redo their effect
 - [x] Ranking page by club with category filter; my level on the profile; +/− per player on the result
-- Next: "Mis partidos" history
+- [x] Club manual matches can be competitive (pairs and result loaded by staff)
+
+## v0.3.4 — Mis partidos (in review)
+
+- [x] Tabs "Próximos · Mis partidos" on the home screen
+- [x] Summary (played, won, level) and past matches newest first, 20 at a time
+- [x] Each match: pairs, score from my side, won/lost, level change, and the pending step (load or confirm the result)
 
 ## v0.3 — Tournaments
 
