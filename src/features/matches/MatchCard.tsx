@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
-import { categoryRangeLabel, courtLabelOrPending, MATCH_SIZE, missingPlayers, reservedSpotsNow, type Match } from '../../types/domain'
+import { categoryRangeLabel, courtLabelOrPending, MATCH_SIZE, missingPlayers, reservedSpotsNow, scoreText, type Match } from '../../types/domain'
 import { firstName, formatDay, formatTime } from './format'
 import Avatar from '../../components/Avatar'
 
 export function MissingBadge({ match }: { match: Match }) {
   if (match.status === 'cancelled') return <span className="badge badge-cancelled">Cancelado</span>
+  if (match.result) return <span className="badge badge-full">{scoreText(match.result)}</span>
   const missing = missingPlayers(match)
   if (missing === 0 && match.status === 'open' && reservedSpotsNow(match) > 0) {
     return <span className="badge badge-full">Reservado</span>

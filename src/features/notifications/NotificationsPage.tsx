@@ -14,6 +14,11 @@ const ICON: Record<NotificationType, string> = {
   match_cancelled: '✖️',
   match_updated: '🕒',
   court_confirmed: '📍',
+  result_reported: '📝',
+  result_confirmed: '🏆',
+  result_disputed: '⚖️',
+  result_reminder: '⏰',
+  result_request: '🎾',
 }
 
 function timeAgo(iso: string): string {

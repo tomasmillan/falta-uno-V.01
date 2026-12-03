@@ -232,3 +232,22 @@ export async function releaseBlockRange(blockId: string, from: Date, to: Date) {
   })
   if (error) throw error
 }
+
+/** Club staff: matches whose result is still open (waiting for confirmation or disputed), oldest first. */
+export async function fetchOpenResults(clubId: string): Promise<Match[]> {
+  const { data: open, error } = await client()
+    .from('match_results')
+    .select('match_id')
+    .eq('club_id', clubId)
+    .in('status', ['pending', 'disputed'])
+  if (error) throw error
+  if (open.length === 0) return []
+  const { data, error: matchesError } = await client()
+    .from('matches')
+    .select(MATCH_SELECT)
+    .in('id', open.map((r) => r.match_id))
+    .order('starts_at')
+    .returns<MatchRow[]>()
+  if (matchesError) throw matchesError
+  return data.map(toMatch)
+}
