@@ -266,3 +266,33 @@ export const scoreText = (result: Pick<MatchResult, 'team1Games' | 'team2Games'>
 /** The 90-minute slot is over, so the score can be loaded. */
 export const matchHasEnded = (match: Pick<Match, 'startsAt'>) =>
   new Date(match.startsAt).getTime() + SLOT_MINUTES * 60 * 1000 < Date.now()
+
+/** Rated matches before a level stops being "provisional" (it moves faster meanwhile). */
+export const PROVISIONAL_MATCHES = 5
+
+/** Starting level from the category: 8va = 1000 … 1ra = 1700. */
+export const startingRating = (category: Category) => 1000 + (8 - category) * 100
+
+export interface RankingRow {
+  profileId: string
+  fullName: string
+  avatarUrl: string | null
+  category: Category
+  rating: number
+  matchesRated: number
+  wins: number
+  position: number
+}
+
+export interface PlayerRating {
+  rating: number
+  matchesRated: number
+  wins: number
+}
+
+/** How much one player's level moved in one match. */
+export interface RatingChange {
+  profileId: string
+  delta: number
+  ratingAfter: number
+}

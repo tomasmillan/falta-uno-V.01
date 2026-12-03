@@ -75,13 +75,20 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Creator or club staff can rearrange pairs (tap two players to swap)
 - [x] "Equilibrar parejas": proposes the most even split by category (guests count with their host's category)
 
-## v0.3.2 — Results (in review)
+## v0.3.2 — Results (done)
 
 - [x] After the match, players are asked for the result (push); any player loads the score by sets
 - [x] The other pair confirms or rejects; the club confirms, corrects or settles disputes ("Resultados" tab)
 - [x] Reminder at 24 h to the other pair and the club; confirmed automatically at 48 h (pg_cron, hourly)
 - [x] A confirmed result marks the match as played for billing
-- Next: ranking from confirmed results; "Mis partidos" history
+
+## v0.3.3 — Ranking (in review)
+
+- [x] ELO-style level per player, starting from the category (8va = 1000 … 1ra = 1700)
+- [x] Only competitive matches with a confirmed result count; first 5 matches are "provisional" (K = 40, then 20)
+- [x] Guests count with their host's starting level; corrected results undo and redo their effect
+- [x] Ranking page by club with category filter; my level on the profile; +/− per player on the result
+- Next: "Mis partidos" history
 
 ## v0.3 — Tournaments
 
@@ -141,3 +148,4 @@ Tracked with SQL queries on Supabase (no dashboard yet): matches created, matche
 | 2026-11-30 | Service worker only for push, no offline cache | Avoids stale versions after each deploy |
 | 2026-12-01 | Pairs: players pick a side, creator/staff can rearrange, balance button as a suggestion | Results and ranking need fixed pairs; picking a side is how players already arrange matches, auto-balance only proposes |
 | 2026-12-01 | Results auto-confirm at 48 h, with a 24 h reminder to the other pair and the club | No result stays stuck (guests without the app); a wrong one can still be rejected in time |
+| 2026-12-03 | Ranking: ELO-style level, only competitive matches | Fair (beating a stronger pair counts more); friendly matches stay pressure-free |

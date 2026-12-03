@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { BillingRow, BlockReason, Category, ClubRole, Court, CourtBlock, Match, MatchSource, PlayedStatus, Profile } from '../../types/domain'
+import type { BillingRow, BlockReason, Category, ClubRole, Court, CourtBlock, Match, MatchSource, MatchType, PlayedStatus, Profile } from '../../types/domain'
 import { MATCH_SELECT, toMatch, type MatchRow } from '../matches/matchesApi'
 
 function client() {
@@ -107,16 +107,18 @@ export interface ManualMatchInput {
   guests: { name: string; hostPlayerId: string | null }[]
   played: boolean
   lights: boolean
+  type: MatchType
 }
 
 export async function createManualMatch(input: ManualMatchInput): Promise<string> {
-  const { data, error } = await client().rpc('staff_create_manual_match', {
+  const { data, error } = await client().rpc('staff_create_manual_match_v2', {
     p_starts_at: input.startsAt.toISOString(),
     p_court_id: input.courtId,
     p_player_ids: input.playerIds,
     p_guests: input.guests.map((g) => ({ name: g.name.trim(), host_player_id: g.hostPlayerId ?? '' })),
     p_played: input.played,
     p_lights: input.lights,
+    p_match_type: input.type,
   })
   if (error) throw error
   return data as string

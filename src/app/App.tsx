@@ -5,6 +5,7 @@ import { useAuth } from '../features/auth/useAuth'
 import LoginPage from '../features/auth/LoginPage'
 import OnboardingPage from '../features/profile/OnboardingPage'
 import ProfilePage from '../features/profile/ProfilePage'
+import RankingPage from '../features/ranking/RankingPage'
 import { useProfile } from '../features/profile/useProfile'
 import { CATEGORY_LABELS, type Profile } from '../types/domain'
 import Spinner from '../components/Spinner'
@@ -86,6 +87,7 @@ export default function App() {
             />
           }
         />
+        <Route path="/ranking" element={<RankingPage profile={profile} />} />
         <Route path="/invitaciones" element={<Navigate to="/avisos" replace />} />
         {clubRole && <Route path="/club/*" element={<ClubLayout profile={profile} role={clubRole} />} />}
         <Route
@@ -109,6 +111,12 @@ export default function App() {
             {clubRole && (
               <Link to="/club" className="club-link">Club</Link>
             )}
+            <Link to="/ranking" className="trophy" aria-label="Ranking">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+                <path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
+              </svg>
+            </Link>
             <NotificationsBell count={notificationsState.unread} />
             <ProfileBadge profile={profile} />
           </div>

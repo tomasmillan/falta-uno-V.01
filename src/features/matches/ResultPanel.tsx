@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
-import { RESULT_AUTO_CONFIRM_HOURS, scoreText, type Match, type Team } from '../../types/domain'
+import { useEffect, useState, type FormEvent } from 'react'
+import { RESULT_AUTO_CONFIRM_HOURS, scoreText, type Match, type RatingChange, type Team } from '../../types/domain'
+import { fetchMatchRatingChanges } from '../ranking/rankingApi'
 import { firstName, formatDayInSentence, formatTime } from './format'
 import { reportResult, respondResult } from './matchesApi'
 
@@ -71,6 +72,12 @@ export default function ResultPanel({ match, currentUserId, isStaff, busy, run }
       </div>
       <ScoreTable match={match} team1Games={result.team1Games} team2Games={result.team2Games} winnerTeam={result.winnerTeam} />
       <p className="muted">Ganaron {winner} · {scoreText(result)}</p>
+      {result.status === 'confirmed' &&
+        (match.type === 'competitive' ? (
+          <RatingChanges key={`${result.reportedAt}-${result.status}`} match={match} />
+        ) : (
+          <p className="hint">Amistoso: no suma al ranking.</p>
+        ))}
 
       {result.status === 'pending' && (
         <p className="hint">
@@ -100,6 +107,32 @@ export default function ResultPanel({ match, currentUserId, isStaff, busy, run }
         </button>
       )}
     </section>
+  )
+}
+
+/** "Juan +26 · Pedro +26 · Martín −26": how the level of each player moved. */
+function RatingChanges({ match }: { match: Match }) {
+  const [changes, setChanges] = useState<RatingChange[] | null>(null)
+  useEffect(() => {
+    fetchMatchRatingChanges(match.id).then(setChanges).catch(() => setChanges([]))
+  }, [match.id])
+  if (!changes || changes.length === 0) return null
+  return (
+    <p className="hint">
+      Ranking:{' '}
+      {match.players
+        .map((p) => ({ p, c: changes.find((c) => c.profileId === p.id) }))
+        .filter((x) => x.c)
+        .map(({ p, c }, i) => (
+          <span key={p.id}>
+            {i > 0 && ' · '}
+            {firstName(p.fullName)}{' '}
+            <span className={`rating-delta ${c!.delta >= 0 ? 'is-up' : 'is-down'}`}>
+              {c!.delta >= 0 ? `+${c!.delta}` : `−${Math.abs(c!.delta)}`}
+            </span>
+          </span>
+        ))}
+    </p>
   )
 }
 
