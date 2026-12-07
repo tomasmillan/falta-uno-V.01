@@ -13,6 +13,7 @@ import {
   type Profile,
   type Team,
   matchHasEnded,
+  isStaffRole,
 } from '../../types/domain'
 import Spinner from '../../components/Spinner'
 import { MissingBadge } from './MatchCard'
@@ -131,7 +132,7 @@ export default function MatchDetailPage({ profile }: { profile: Profile }) {
   const reserved = reservedSpotsNow(match)
   const canInvite = imIn && !isFull && !isCancelled && !hasStarted
   const canJoin = !imIn && !isFull && !isCancelled && !hasStarted && !myInvite && missing > 0
-  const isStaff = clubRole !== null && match.clubId === profile.clubId
+  const isStaff = isStaffRole(clubRole) && match.clubId === profile.clubId
   // Results: once the slot is over, with the four people there.
   const showResult = !isCancelled && matchHasEnded(match) && match.players.length + match.guestCount === MATCH_SIZE
   // Before the match; after it, until there's a result (the club: until it's confirmed).

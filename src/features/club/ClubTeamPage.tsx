@@ -4,7 +4,7 @@ import Spinner from '../../components/Spinner'
 import { matchErrorMessage } from '../matches/matchesApi'
 import { fetchClubPlayers, setClubRole, type ClubPlayer } from './clubApi'
 
-const ROLE_LABEL = { none: 'Jugador', staff: 'Canchero', admin: 'Administrador' } as const
+const ROLE_LABEL = { none: 'Jugador', coach: 'Profesor', staff: 'Canchero', admin: 'Administrador' } as const
 
 /** Admin: who can use the club panel. */
 export default function ClubTeamPage({ profile }: { profile: Profile }) {
@@ -68,7 +68,7 @@ export default function ClubTeamPage({ profile }: { profile: Profile }) {
               disabled={busyId === p.id || p.id === profile.id}
               onChange={(e) => change(p.id, e.target.value)}
             >
-              {(['none', 'staff', 'admin'] as const).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+              {(['none', 'coach', 'staff', 'admin'] as const).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
             </select>
           </li>
         ))}

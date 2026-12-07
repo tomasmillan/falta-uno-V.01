@@ -96,11 +96,19 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Summary (played, won, level) and past matches newest first, 20 at a time
 - [x] Each match: pairs, score from my side, won/lost, level change, and the pending step (load or confirm the result)
 
-## v0.3.5 — Level evolution and streak (in review)
+## v0.3.5 — Level evolution and streak (done)
 
 - [x] Chart of my level over my rated matches (tap a point: date, won/lost, +/−)
 - [x] Weekly streak: weeks in a row with a match, last 8 weeks
-- Next (agreed order): classes in the club agenda (recurring weekly blocks) → new clubs and demo (join link per club, create a club from the app, sample data) → tournaments
+
+## v0.3.6 — Classes (in progress, 3 PRs)
+
+- [x] PR 1: coach role (admin assigns it in Equipo); coaches publish weekly class times (private or group up to 4);
+  players request a single class; the coach accepts or rejects; an accepted class blocks the court; notifications
+- [ ] PR 2: abonos (same class every week until cancelled), skip one week, weekly extension
+- [ ] PR 3: classes in the billing report; coach and students visible from the club agenda
+- Payment stays outside the app; phase 4 adds paying classes (and court use, for clubs that charge per use) in the app
+- Next: new clubs and demo (join link per club, create a club from the app, sample data) → tournaments
 
 ## v0.3 — Tournaments
 
@@ -111,6 +119,7 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 
 - Court booking (own system or integration with the club's existing one)
 - Payments via Mercado Pago, paid directly to the club; platform fee per booking / tournament
+- Pay classes (single and abono) and court use in the app, for clubs that charge per use
 - Monthly subscription for clubs (B2B) and open marketplace for public courts (B2C)
 
 ## Later
@@ -163,3 +172,4 @@ Tracked with SQL queries on Supabase (no dashboard yet): matches created, matche
 | 2026-12-03 | Ranking: ELO-style level, only competitive matches | Fair (beating a stronger pair counts more); friendly matches stay pressure-free |
 | 2026-12-07 | From Flobi: take level evolution and streak; skip chat and credits | WhatsApp already covers chat; credits are payments (phase 4) and Flobi sells them by bank transfer, by hand |
 | 2026-12-07 | Next order: classes in the agenda → new clubs and demo → tournaments (before americanos) | The court manager asked for classes; a second club can't sign up without SQL yet; the barrio plays more tournaments than americanos |
+| 2026-12-07 | Class booking in the app (coach publishes times, accepts each request; single class and abono), payment outside the app | The court manager asked for classes in the agenda; founder decided to bring class bookings into v1 without payments; payments stay in phase 4 |
