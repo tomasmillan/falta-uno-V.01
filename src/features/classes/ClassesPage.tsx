@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CLASS_KIND_LABELS, WEEKDAY_LABELS, type ClassBooking, type ClassSlot, type Profile } from '../../types/domain'
+import { CLASS_KIND_LABELS, WEEKDAY_LABELS, type ClassBooking, type ClassSlot, type ClassSubscription, type Profile } from '../../types/domain'
 import Avatar from '../../components/Avatar'
 import Spinner from '../../components/Spinner'
 import ListTabs from '../matches/ListTabs'
 import {
   cancelClassBooking,
+  cancelSubscription,
+  fetchOpenSubscriptions,
+  requestSubscription,
   classErrorMessage,
   fetchClassAvailability,
   fetchClassSlots,
@@ -23,6 +26,7 @@ const DATES_AHEAD = 4
 export default function ClassesPage({ profile, isCoach }: { profile: Profile; isCoach: boolean }) {
   const [slots, setSlots] = useState<ClassSlot[] | null>(null)
   const [mine, setMine] = useState<ClassBooking[]>([])
+  const [abonos, setAbonos] = useState<ClassSubscription[]>([])
   const [taken, setTaken] = useState<Record<string, number>>({})
   const [picked, setPicked] = useState<{ slotId: string; date: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -33,12 +37,14 @@ export default function ClassesPage({ profile, isCoach }: { profile: Profile; is
     try {
       const from = todayAr()
       const to = new Date(Date.now() + (DATES_AHEAD * 7 + 7) * 86400000).toISOString().slice(0, 10)
-      const [s, m, t] = await Promise.all([
+      const [s, m, t, a] = await Promise.all([
         fetchClassSlots(profile.clubId),
         fetchUpcomingBookings({ studentId: profile.id }),
         fetchClassAvailability(from, to),
+        fetchOpenSubscriptions({ studentId: profile.id }),
       ])
       setSlots(s)
+      setAbonos(a)
       setMine(m.filter((b) => b.status === 'pending' || b.status === 'accepted'))
       setTaken(t)
     } catch {
@@ -62,14 +68,19 @@ export default function ClassesPage({ profile, isCoach }: { profile: Profile; is
 
   const slotById = (id: string) => slots?.find((s) => s.id === id)
 
-  const ask = async () => {
+  const ask = async (asAbono: boolean) => {
     if (!picked) return
     setBusy(true)
     setError(null)
     setDone(null)
     try {
-      await requestClass(picked.slotId, picked.date)
-      setDone('¡Listo! Le mandamos tu pedido al profe. Te avisamos cuando lo confirme.')
+      if (asAbono) await requestSubscription(picked.slotId, picked.date)
+      else await requestClass(picked.slotId, picked.date)
+      setDone(
+        asAbono
+          ? '¡Listo! Le mandamos tu pedido de abono al profe. Cuando lo confirme, quedan reservadas tus clases de cada semana.'
+          : '¡Listo! Le mandamos tu pedido al profe. Te avisamos cuando lo confirme.',
+      )
       setPicked(null)
       await load()
     } catch (e) {
@@ -79,11 +90,11 @@ export default function ClassesPage({ profile, isCoach }: { profile: Profile; is
     }
   }
 
-  const cancel = async (booking: ClassBooking) => {
+  const cancel = async (action: () => Promise<void>) => {
     setBusy(true)
     setError(null)
     try {
-      await cancelClassBooking(booking.id)
+      await action()
       await load()
     } catch (e) {
       setError(classErrorMessage(e))
@@ -108,9 +119,43 @@ export default function ClassesPage({ profile, isCoach }: { profile: Profile; is
       {done && <p className="notice notice-ok" role="status">{done}</p>}
       {!slots && !error && <Spinner label="Cargando clases…" />}
 
+      {abonos.length > 0 && (
+        <section className="card stack-tight">
+          <h3>Mis abonos</h3>
+          <ul className="class-list">
+            {abonos.map((a) => {
+              const slot = slotById(a.slotId)
+              return (
+                <li key={a.id} className="class-row">
+                  <div>
+                    <strong>{slot ? `${WEEKDAY_LABELS[slot.weekday]} ${slot.startTime}` : 'Abono'} · todas las semanas</strong>
+                    <span className="muted">
+                      {slot ? `Prof. ${slot.coachName} · ${slot.courtName} · ` : ''}desde el {formatClassDate(a.startsOn)}
+                    </span>
+                  </div>
+                  <div className="class-actions">
+                    <span className={`badge ${a.status === 'active' ? 'badge-full' : ''}`}>
+                      {a.status === 'active' ? 'Activo' : 'Esperando al profe'}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-small"
+                      disabled={busy}
+                      onClick={() => cancel(() => cancelSubscription(a.id))}
+                    >
+                      {a.status === 'active' ? 'Dar de baja' : 'Cancelar'}
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
       {mine.length > 0 && (
         <section className="card stack-tight">
-          <h3>Mis clases</h3>
+          <h3>Mis próximas clases</h3>
           <ul className="class-list">
             {mine.map((b) => {
               const slot = slotById(b.slotId)
@@ -126,10 +171,10 @@ export default function ClassesPage({ profile, isCoach }: { profile: Profile; is
                   </div>
                   <div className="class-actions">
                     <span className={`badge ${b.status === 'accepted' ? 'badge-full' : ''}`}>
-                      {b.status === 'accepted' ? 'Confirmada' : 'Esperando al profe'}
+                      {b.subscriptionId ? 'Abono' : b.status === 'accepted' ? 'Confirmada' : 'Esperando al profe'}
                     </span>
-                    <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => cancel(b)}>
-                      Cancelar
+                    <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => cancel(() => cancelClassBooking(b.id))}>
+                      {b.subscriptionId ? 'No voy' : 'Cancelar'}
                     </button>
                   </div>
                 </li>
@@ -184,10 +229,20 @@ export default function ClassesPage({ profile, isCoach }: { profile: Profile; is
                     })}
                   </div>
                   {picked?.slotId === s.id && (
-                    <div className="btn-row">
-                      <button type="button" className="btn btn-primary" disabled={busy} onClick={ask}>
-                        {busy ? 'Enviando…' : `Pedir clase del ${formatClassDate(picked.date)} ${s.startTime}`}
-                      </button>
+                    <div className="stack-tight">
+                      <div className="btn-row">
+                        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => ask(false)}>
+                          {busy ? 'Enviando…' : `Clase suelta del ${formatClassDate(picked.date)}`}
+                        </button>
+                        {!abonos.some((a) => a.slotId === s.id) && (
+                          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => ask(true)}>
+                            Abono semanal desde el {formatClassDate(picked.date)}
+                          </button>
+                        )}
+                      </div>
+                      <span className="hint">
+                        Con el abono tenés tu lugar todas las semanas a esta hora, hasta que lo des de baja.
+                      </span>
                     </div>
                   )}
                 </div>
@@ -198,7 +253,7 @@ export default function ClassesPage({ profile, isCoach }: { profile: Profile; is
       })}
 
       <p className="hint">
-        La clase se paga como siempre, por fuera de la app. El profe confirma cada pedido.
+        Las clases y abonos se pagan como siempre, por fuera de la app. El profe confirma cada pedido.
       </p>
     </main>
   )

@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { ClassBooking, ClassBookingStatus, ClassKind, ClassSlot } from '../../types/domain'
+import type { ClassBooking, ClassBookingStatus, ClassKind, ClassSlot, ClassSubscription, ClassSubscriptionStatus } from '../../types/domain'
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured')
@@ -99,11 +99,12 @@ interface BookingRow {
   class_date: string
   status: ClassBookingStatus
   created_at: string
+  subscription_id: string | null
   student: { full_name: string; avatar_url: string | null; unit_label: string | null } | null
 }
 
 const BOOKING_SELECT =
-  'id, slot_id, student_id, class_date, status, created_at, student:profiles!class_bookings_student_id_fkey ( full_name, avatar_url, unit_label )'
+  'id, slot_id, student_id, class_date, status, created_at, subscription_id, student:profiles!class_bookings_student_id_fkey ( full_name, avatar_url, unit_label )'
 
 const toBooking = (r: BookingRow): ClassBooking => ({
   id: r.id,
@@ -115,6 +116,7 @@ const toBooking = (r: BookingRow): ClassBooking => ({
   classDate: r.class_date,
   status: r.status,
   createdAt: r.created_at,
+  subscriptionId: r.subscription_id,
 })
 
 /** Bookings I can see from today on: my own as a student, or my students' as a coach (RLS decides). */
@@ -197,6 +199,56 @@ export async function cancelClassDay(slotId: string, date: string) {
   if (error) throw error
 }
 
+interface SubscriptionRow {
+  id: string
+  slot_id: string
+  student_id: string
+  starts_on: string
+  status: ClassSubscriptionStatus
+  student: { full_name: string; avatar_url: string | null; unit_label: string | null } | null
+}
+
+/** Open abonos (pending or active): mine as a student, or my students' as a coach (RLS decides). */
+export async function fetchOpenSubscriptions(filter: { studentId?: string; slotIds?: string[] }): Promise<ClassSubscription[]> {
+  let query = client()
+    .from('class_subscriptions')
+    .select('id, slot_id, student_id, starts_on, status, student:profiles!class_subscriptions_student_id_fkey ( full_name, avatar_url, unit_label )')
+    .in('status', ['pending', 'active'])
+    .order('created_at')
+  if (filter.studentId) query = query.eq('student_id', filter.studentId)
+  if (filter.slotIds) {
+    if (filter.slotIds.length === 0) return []
+    query = query.in('slot_id', filter.slotIds)
+  }
+  const { data, error } = await query.returns<SubscriptionRow[]>()
+  if (error) throw error
+  return data.map((r) => ({
+    id: r.id,
+    slotId: r.slot_id,
+    studentId: r.student_id,
+    studentName: r.student?.full_name ?? 'Alumno',
+    studentAvatarUrl: r.student?.avatar_url ?? null,
+    studentUnit: r.student?.unit_label ?? null,
+    startsOn: r.starts_on,
+    status: r.status,
+  }))
+}
+
+export async function requestSubscription(slotId: string, startsOn: string) {
+  const { error } = await client().rpc('request_class_subscription', { p_slot_id: slotId, p_starts_on: startsOn })
+  if (error) throw error
+}
+
+export async function respondSubscription(subscriptionId: string, accept: boolean) {
+  const { error } = await client().rpc('respond_class_subscription', { p_subscription_id: subscriptionId, p_accept: accept })
+  if (error) throw error
+}
+
+export async function cancelSubscription(subscriptionId: string) {
+  const { error } = await client().rpc('cancel_class_subscription', { p_subscription_id: subscriptionId })
+  if (error) throw error
+}
+
 /** Calls `onChange` when class times or bookings change. Returns an unsubscribe function. */
 export function subscribeToClasses(onChange: () => void): () => void {
   const sb = client()
@@ -204,6 +256,7 @@ export function subscribeToClasses(onChange: () => void): () => void {
     .channel(`classes-${Math.random().toString(36).slice(2)}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'class_bookings' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'class_slots' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'class_subscriptions' }, onChange)
     .subscribe()
   return () => {
     sb.removeChannel(channel)
@@ -222,7 +275,7 @@ export function classErrorMessage(error: unknown): string {
     own_class: 'No podés pedirte una clase a vos mismo.',
     invalid_class_date: 'Elegí una fecha de las que aparecen.',
     class_started: 'Esa clase ya empezó.',
-    already_requested: 'Ya pediste esa clase.',
+    already_requested: 'Ya pediste esa clase (o ya tenés abono en ese horario).',
     class_full: 'Esa clase ya está completa.',
     court_busy: 'Ese día la cancha ya está ocupada a esa hora.',
     already_answered: 'Esa solicitud ya fue respondida.',
