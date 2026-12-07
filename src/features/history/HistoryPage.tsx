@@ -19,9 +19,13 @@ import {
   fetchMatchesByIds,
   fetchMyPastMatchRefs,
   fetchMyRatingDeltas,
+  fetchMyRatingHistory,
   HISTORY_PAGE_SIZE,
   type PastMatchRef,
+  type RatingStep,
 } from './historyApi'
+import RatingChart from './RatingChart'
+import { computeStreak } from './streak'
 
 /** My past matches: summary, results, level changes and what's waiting for me. */
 export default function HistoryPage({ profile }: { profile: Profile }) {
@@ -30,6 +34,7 @@ export default function HistoryPage({ profile }: { profile: Profile }) {
   const [matches, setMatches] = useState<Match[]>([])
   const [deltas, setDeltas] = useState<Record<string, number>>({})
   const [rating, setRating] = useState<PlayerRating | null>(null)
+  const [steps, setSteps] = useState<RatingStep[]>([])
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,11 +42,13 @@ export default function HistoryPage({ profile }: { profile: Profile }) {
     try {
       const all = await fetchMyPastMatchRefs(profile.id)
       const ids = all.slice(0, pages * HISTORY_PAGE_SIZE).map((r) => r.matchId)
-      const [page, myDeltas, myRating] = await Promise.all([
+      const [page, myDeltas, myRating, history] = await Promise.all([
         fetchMatchesByIds(ids),
         fetchMyRatingDeltas(profile.id, ids),
         fetchPlayerRating(profile.id),
+        fetchMyRatingHistory(profile.id),
       ])
+      setSteps(history)
       setRefs(all)
       setMatches(page)
       setDeltas(myDeltas)
@@ -84,6 +91,7 @@ export default function HistoryPage({ profile }: { profile: Profile }) {
 
   const withResult = refs.filter((r) => r.won !== null)
   const wins = withResult.filter((r) => r.won).length
+  const streak = computeStreak(refs.map((r) => r.startsAt))
   const waiting = matches.filter((m) => actionFor(m, profile.id)?.urgent).length
 
   return (
@@ -103,6 +111,51 @@ export default function HistoryPage({ profile }: { profile: Profile }) {
           <strong>{rating?.rating ?? '—'}</strong>
           <span className="muted">nivel</span>
         </Link>
+      </section>
+
+      <section className="card stack-tight" aria-label="Evolución de tu nivel">
+        <h3>Evolución de tu nivel</h3>
+        {steps.length > 0 ? (
+          <RatingChart steps={steps} />
+        ) : (
+          <p className="muted">
+            Todavía no hay evolución para mostrar. Jugá un partido <strong>competitivo</strong> y cargá el resultado para ver cómo se
+            mueve tu nivel.
+          </p>
+        )}
+      </section>
+
+      <section className="card stack-tight" aria-label="Racha semanal">
+        <div className="detail-head">
+          <h3>Racha</h3>
+          {streak.weeks > 0 && (
+            <strong>
+              {streak.weeks} {streak.weeks === 1 ? 'semana' : 'semanas'} 🔥
+            </strong>
+          )}
+        </div>
+        <div className="streak-weeks" role="img" aria-label={`Jugaste ${streak.recent.filter(Boolean).length} de las últimas ${streak.recent.length} semanas`}>
+          {streak.recent.map((played, i) => (
+            <span key={i} className={played ? 'is-played' : ''} />
+          ))}
+        </div>
+        <div className="streak-labels muted">
+          <span>Hace {streak.recent.length - 1} semanas</span>
+          <span>Esta semana</span>
+        </div>
+        <p className="hint">
+          {streak.weeks === 0
+            ? 'Arrancá tu racha: jugá un partido esta semana.'
+            : streak.playedThisWeek
+              ? 'Ya jugaste esta semana. ¡Seguí así!'
+              : 'Jugá esta semana para no cortar la racha.'}
+          {!streak.playedThisWeek && (
+            <>
+              {' '}
+              <Link to="/">Buscar partido</Link>
+            </>
+          )}
+        </p>
       </section>
 
       {waiting > 0 && (

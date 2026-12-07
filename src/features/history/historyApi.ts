@@ -68,3 +68,43 @@ export async function fetchMyRatingDeltas(profileId: string, matchIds: string[])
   if (error) throw error
   return Object.fromEntries(data.map((r) => [r.match_id, r.delta]))
 }
+
+/** One step of my level: the match it came from and the level after it. */
+export interface RatingStep {
+  matchId: string
+  startsAt: string
+  ratingBefore: number
+  ratingAfter: number
+  delta: number
+  won: boolean
+}
+
+interface RatingStepRow {
+  match_id: string
+  rating_before: number
+  rating_after: number
+  delta: number
+  won: boolean
+  matches: { starts_at: string } | null
+}
+
+/** Every rated match of mine, oldest first (by when it was played). */
+export async function fetchMyRatingHistory(profileId: string): Promise<RatingStep[]> {
+  const { data, error } = await client()
+    .from('rating_changes')
+    .select('match_id, rating_before, rating_after, delta, won, matches ( starts_at )')
+    .eq('profile_id', profileId)
+    .returns<RatingStepRow[]>()
+  if (error) throw error
+  return data
+    .filter((r) => r.matches)
+    .map((r) => ({
+      matchId: r.match_id,
+      startsAt: r.matches!.starts_at,
+      ratingBefore: r.rating_before,
+      ratingAfter: r.rating_after,
+      delta: r.delta,
+      won: r.won,
+    }))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+}
