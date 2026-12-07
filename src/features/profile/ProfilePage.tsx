@@ -43,7 +43,10 @@ export default function ProfilePage({ profile, onSaved, onSignOut }: Props) {
             ? `${rating.wins} ganados de ${rating.matchesRated} competitivos${rating.matchesRated < PROVISIONAL_MATCHES ? ' · provisional' : ''}`
             : 'Nivel inicial según tu categoría. Se mueve cuando jugás partidos competitivos.'}
         </span>
-        <Link to="/ranking" className="btn btn-ghost btn-small">Ver ranking del club</Link>
+        <div className="btn-row">
+          <Link to="/mis-partidos" className="btn btn-ghost btn-small">Ver mi evolución</Link>
+          <Link to="/ranking" className="btn btn-ghost btn-small">Ver ranking del club</Link>
+        </div>
       </section>
       <EnablePushCard />
       <button type="button" className="btn btn-ghost" onClick={onSignOut}>Cerrar sesión</button>

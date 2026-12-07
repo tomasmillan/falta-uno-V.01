@@ -90,11 +90,17 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Ranking page by club with category filter; my level on the profile; +/− per player on the result
 - [x] Club manual matches can be competitive (pairs and result loaded by staff)
 
-## v0.3.4 — Mis partidos (in review)
+## v0.3.4 — Mis partidos (done)
 
 - [x] Tabs "Próximos · Mis partidos" on the home screen
 - [x] Summary (played, won, level) and past matches newest first, 20 at a time
 - [x] Each match: pairs, score from my side, won/lost, level change, and the pending step (load or confirm the result)
+
+## v0.3.5 — Level evolution and streak (in review)
+
+- [x] Chart of my level over my rated matches (tap a point: date, won/lost, +/−)
+- [x] Weekly streak: weeks in a row with a match, last 8 weeks
+- Next (agreed order): classes in the club agenda (recurring weekly blocks) → new clubs and demo (join link per club, create a club from the app, sample data) → tournaments
 
 ## v0.3 — Tournaments
 
@@ -155,3 +161,5 @@ Tracked with SQL queries on Supabase (no dashboard yet): matches created, matche
 | 2026-12-01 | Pairs: players pick a side, creator/staff can rearrange, balance button as a suggestion | Results and ranking need fixed pairs; picking a side is how players already arrange matches, auto-balance only proposes |
 | 2026-12-01 | Results auto-confirm at 48 h, with a 24 h reminder to the other pair and the club | No result stays stuck (guests without the app); a wrong one can still be rejected in time |
 | 2026-12-03 | Ranking: ELO-style level, only competitive matches | Fair (beating a stronger pair counts more); friendly matches stay pressure-free |
+| 2026-12-07 | From Flobi: take level evolution and streak; skip chat and credits | WhatsApp already covers chat; credits are payments (phase 4) and Flobi sells them by bank transfer, by hand |
+| 2026-12-07 | Next order: classes in the agenda → new clubs and demo → tournaments (before americanos) | The court manager asked for classes; a second club can't sign up without SQL yet; the barrio plays more tournaments than americanos |
