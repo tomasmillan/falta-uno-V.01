@@ -135,7 +135,10 @@ export interface Teammate {
   matchesTogether: number
 }
 
-export type ClubRole = 'admin' | 'staff'
+export type ClubRole = 'admin' | 'staff' | 'coach'
+/** Admin or court manager: can use the club panel. A coach is not staff. */
+export type StaffRole = 'admin' | 'staff'
+export const isStaffRole = (role: ClubRole | null): role is StaffRole => role === 'admin' || role === 'staff'
 
 export interface Court {
   id: string
@@ -225,6 +228,10 @@ export type NotificationType =
   | 'result_disputed'
   | 'result_reminder'
   | 'result_request'
+  | 'class_requested'
+  | 'class_accepted'
+  | 'class_rejected'
+  | 'class_cancelled'
 
 export interface AppNotification {
   id: string
@@ -296,3 +303,46 @@ export interface RatingChange {
   delta: number
   ratingAfter: number
 }
+
+export type ClassKind = 'private' | 'group'
+export type ClassBookingStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled'
+
+/** ISO weekday: 1 = Monday … 7 = Sunday. */
+export const WEEKDAY_LABELS: Record<number, string> = {
+  1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 7: 'Domingo',
+}
+
+/** A coach's weekly class time. */
+export interface ClassSlot {
+  id: string
+  clubId: string
+  coachId: string
+  coachName: string
+  coachAvatarUrl: string | null
+  courtId: string
+  courtName: string
+  kind: ClassKind
+  capacity: number
+  weekday: number
+  /** "18:00" */
+  startTime: string
+  durationMin: number
+  note: string | null
+  active: boolean
+}
+
+/** A request for one class on one date. */
+export interface ClassBooking {
+  id: string
+  slotId: string
+  studentId: string
+  studentName: string
+  studentAvatarUrl: string | null
+  studentUnit: string | null
+  /** "YYYY-MM-DD" (Argentina) */
+  classDate: string
+  status: ClassBookingStatus
+  createdAt: string
+}
+
+export const CLASS_KIND_LABELS: Record<ClassKind, string> = { private: 'Particular', group: 'Grupal' }

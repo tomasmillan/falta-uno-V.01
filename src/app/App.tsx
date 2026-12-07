@@ -7,6 +7,9 @@ import OnboardingPage from '../features/profile/OnboardingPage'
 import ProfilePage from '../features/profile/ProfilePage'
 import RankingPage from '../features/ranking/RankingPage'
 import HistoryPage from '../features/history/HistoryPage'
+import ClassesPage from '../features/classes/ClassesPage'
+import CoachPage from '../features/classes/CoachPage'
+import { isStaffRole } from '../types/domain'
 import { useProfile } from '../features/profile/useProfile'
 import { CATEGORY_LABELS, type Profile } from '../types/domain'
 import Spinner from '../components/Spinner'
@@ -88,10 +91,12 @@ export default function App() {
             />
           }
         />
+        <Route path="/clases" element={<ClassesPage profile={profile} isCoach={clubRole === 'coach'} />} />
+        {clubRole === 'coach' && <Route path="/profe" element={<CoachPage profile={profile} />} />}
         <Route path="/mis-partidos" element={<HistoryPage profile={profile} />} />
         <Route path="/ranking" element={<RankingPage profile={profile} />} />
         <Route path="/invitaciones" element={<Navigate to="/avisos" replace />} />
-        {clubRole && <Route path="/club/*" element={<ClubLayout profile={profile} role={clubRole} />} />}
+        {isStaffRole(clubRole) && <Route path="/club/*" element={<ClubLayout profile={profile} role={clubRole} />} />}
         <Route
           path="/perfil"
           element={<ProfilePage profile={profile} onSaved={setProfile} onSignOut={signOut} />}
@@ -110,7 +115,7 @@ export default function App() {
         </Link>
         {session && profile && (
           <div className="header-actions">
-            {clubRole && (
+            {isStaffRole(clubRole) && (
               <Link to="/club" className="club-link">Club</Link>
             )}
             <Link to="/ranking" className="trophy" aria-label="Ranking">
