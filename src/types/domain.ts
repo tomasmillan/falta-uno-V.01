@@ -363,3 +363,26 @@ export interface ClassSubscription {
 }
 
 export const CLASS_KIND_LABELS: Record<ClassKind, string> = { private: 'Particular', group: 'Grupal' }
+
+/** The class behind a court block, as the club sees it. */
+export interface ClassOnBlock {
+  slotId: string
+  classDate: string
+  kind: ClassKind
+  capacity: number
+  coachName: string
+  students: { name: string; unit: string | null; abono: boolean }[]
+}
+
+/** One student in one class, for billing. */
+export interface ClassBillingRow {
+  startsAt: string
+  court: string
+  coachName: string
+  kind: ClassKind
+  studentName: string
+  unitLabel: string | null
+  abono: boolean
+  /** The class already happened (otherwise it's scheduled). */
+  given: boolean
+}

@@ -254,6 +254,7 @@ export function matchErrorMessage(error: unknown): string {
     result_waiting_you: 'La otra pareja ya cargó el resultado: confirmalo o rechazalo.',
     result_not_found: 'Todavía no cargaron el resultado.',
     not_allowed: 'No podés hacer esto con este resultado.',
+    class_block: 'Es una clase de un profe: suspendela desde acá para que les llegue el aviso a los alumnos.',
     team_full: 'Esa pareja ya está completa. Elegí el otro lado.',
     invalid_teams: 'Las parejas cambiaron mientras las acomodabas. Probá de nuevo.',
     spots_reserved: 'Los lugares que quedan están reservados para jugadores invitados.',
