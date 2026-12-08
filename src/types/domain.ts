@@ -343,6 +343,23 @@ export interface ClassBooking {
   classDate: string
   status: ClassBookingStatus
   createdAt: string
+  /** Set when the class is one week of an abono. */
+  subscriptionId: string | null
+}
+
+export type ClassSubscriptionStatus = 'pending' | 'active' | 'rejected' | 'cancelled'
+
+/** An abono: the same class every week until it's ended. */
+export interface ClassSubscription {
+  id: string
+  slotId: string
+  studentId: string
+  studentName: string
+  studentAvatarUrl: string | null
+  studentUnit: string | null
+  /** "YYYY-MM-DD" */
+  startsOn: string
+  status: ClassSubscriptionStatus
 }
 
 export const CLASS_KIND_LABELS: Record<ClassKind, string> = { private: 'Particular', group: 'Grupal' }

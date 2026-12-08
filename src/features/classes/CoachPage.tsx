@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { CLASS_KIND_LABELS, WEEKDAY_LABELS, type ClassBooking, type ClassKind, type ClassSlot, type Profile } from '../../types/domain'
+import {
+  CLASS_KIND_LABELS,
+  WEEKDAY_LABELS,
+  type ClassBooking,
+  type ClassKind,
+  type ClassSlot,
+  type ClassSubscription,
+  type Profile,
+} from '../../types/domain'
 import Avatar from '../../components/Avatar'
 import Spinner from '../../components/Spinner'
 import { useCourts } from '../club/useCourts'
 import {
   cancelClassBooking,
+  cancelSubscription,
+  fetchOpenSubscriptions,
+  respondSubscription,
   cancelClassDay,
   classErrorMessage,
   createClassSlot,
@@ -27,6 +38,7 @@ const START_TIMES = Array.from({ length: 32 }, (_, i) => {
 export default function CoachPage({ profile }: { profile: Profile }) {
   const [slots, setSlots] = useState<ClassSlot[] | null>(null)
   const [bookings, setBookings] = useState<ClassBooking[]>([])
+  const [abonos, setAbonos] = useState<ClassSubscription[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,7 +46,10 @@ export default function CoachPage({ profile }: { profile: Profile }) {
     try {
       const mySlots = await fetchCoachSlots(profile.id)
       setSlots(mySlots)
-      setBookings(await fetchUpcomingBookings({ slotIds: mySlots.map((s) => s.id) }))
+      const ids = mySlots.map((s) => s.id)
+      const [b, a] = await Promise.all([fetchUpcomingBookings({ slotIds: ids }), fetchOpenSubscriptions({ slotIds: ids })])
+      setBookings(b)
+      setAbonos(a)
     } catch {
       setError('No pudimos cargar tus clases. Revisá tu conexión.')
     }
@@ -62,6 +77,8 @@ export default function CoachPage({ profile }: { profile: Profile }) {
 
   const slotById = (id: string) => slots?.find((s) => s.id === id)
   const pending = bookings.filter((b) => b.status === 'pending')
+  const pendingAbonos = abonos.filter((a) => a.status === 'pending')
+  const activeAbonos = abonos.filter((a) => a.status === 'active')
   // Accepted bookings grouped into classes: one per class time and date.
   const classes = useMemo(() => {
     const groups = new Map<string, { slotId: string; date: string; students: ClassBooking[] }>()
@@ -83,11 +100,37 @@ export default function CoachPage({ profile }: { profile: Profile }) {
       {error && <p className="error card" role="alert">{error}</p>}
 
       <section className="card stack-tight">
-        <h3>Solicitudes {pending.length > 0 && <span className="badge">{pending.length}</span>}</h3>
-        {pending.length === 0 ? (
+        <h3>
+          Solicitudes {pending.length + pendingAbonos.length > 0 && <span className="badge">{pending.length + pendingAbonos.length}</span>}
+        </h3>
+        {pending.length + pendingAbonos.length === 0 ? (
           <p className="muted">No tenés solicitudes nuevas.</p>
         ) : (
           <ul className="class-list">
+            {pendingAbonos.map((a) => {
+              const slot = slotById(a.slotId)
+              return (
+                <li key={a.id} className="class-row">
+                  <div className="class-student">
+                    <Avatar name={a.studentName} url={a.studentAvatarUrl} size="sm" />
+                    <div>
+                      <strong>{a.studentName}</strong>
+                      <span className="muted">
+                        Abono · {slot && `${WEEKDAY_LABELS[slot.weekday]} ${slot.startTime}`} · desde el {formatClassDate(a.startsOn)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="btn-row">
+                    <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => run(() => respondSubscription(a.id, false))}>
+                      Rechazar
+                    </button>
+                    <button type="button" className="btn btn-primary btn-small" disabled={busy} onClick={() => run(() => respondSubscription(a.id, true))}>
+                      Aceptar
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
             {pending.map((b) => {
               const slot = slotById(b.slotId)
               return (
@@ -97,7 +140,7 @@ export default function CoachPage({ profile }: { profile: Profile }) {
                     <div>
                       <strong>{b.studentName}</strong>
                       <span className="muted">
-                        {formatClassDate(b.classDate)} · {slot?.startTime} · {slot && CLASS_KIND_LABELS[slot.kind]}
+                        Clase suelta · {formatClassDate(b.classDate)} · {slot?.startTime} · {slot && CLASS_KIND_LABELS[slot.kind]}
                       </span>
                     </div>
                   </div>
@@ -109,6 +152,36 @@ export default function CoachPage({ profile }: { profile: Profile }) {
                       Aceptar
                     </button>
                   </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="card stack-tight">
+        <h3>Alumnos con abono</h3>
+        {activeAbonos.length === 0 ? (
+          <p className="muted">Todavía no tenés alumnos con abono.</p>
+        ) : (
+          <ul className="class-list">
+            {activeAbonos.map((a) => {
+              const slot = slotById(a.slotId)
+              return (
+                <li key={a.id} className="class-row">
+                  <div className="class-student">
+                    <Avatar name={a.studentName} url={a.studentAvatarUrl} size="sm" />
+                    <div>
+                      <strong>{a.studentName}</strong>
+                      <span className="muted">
+                        {slot && `${WEEKDAY_LABELS[slot.weekday]} ${slot.startTime} · ${slot.courtName}`}
+                        {a.studentUnit && ` · ${a.studentUnit}`}
+                      </span>
+                    </div>
+                  </div>
+                  <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => run(() => cancelSubscription(a.id))}>
+                    Dar de baja
+                  </button>
                 </li>
               )
             })}
@@ -155,7 +228,7 @@ export default function CoachPage({ profile }: { profile: Profile }) {
 
       <section className="card stack-tight">
         <h3>Mis horarios</h3>
-        <p className="hint">Los alumnos ven estos horarios y te piden clase. La cancha se bloquea recién cuando aceptás.</p>
+        <p className="hint">Los alumnos ven estos horarios y te piden clase suelta o abono. La cancha se bloquea recién cuando aceptás. Si dejás de ofrecer un horario, terminan sus abonos.</p>
         {slots && slots.filter((s) => s.active).length === 0 && <p className="muted">Todavía no cargaste horarios.</p>}
         <ul className="class-list">
           {slots?.filter((s) => s.active).map((s) => (
