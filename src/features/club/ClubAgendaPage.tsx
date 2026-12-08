@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Link } from 'react-router-dom'
 import {
   BLOCK_REASON_LABELS,
+  CLASS_KIND_LABELS,
   blockCoversSlot,
   MATCH_SLOTS,
   missingPlayers,
   SLOT_MINUTES,
   type BlockReason,
+  type ClassOnBlock,
   type Court,
   type CourtBlock,
   type Match,
@@ -17,6 +19,7 @@ import { matchErrorMessage, subscribeToMatches, updateMatch } from '../matches/m
 import { formatTime } from '../matches/format'
 import { combineDateTime, localDateKey, localTimeKey } from '../matches/dateTime'
 import { blockCourt, confirmCourt, fetchDayMatches, releaseBlockRange, unblockCourt } from './clubApi'
+import { cancelClassDay, fetchClassForBlock } from '../classes/classesApi'
 import DayNav from './DayNav'
 import { useCourts } from './useCourts'
 import { useDayBlocks } from './useDayBlocks'
@@ -229,6 +232,10 @@ function CellPanel({
     }
   }
 
+  // A class booked in the app: its block is managed from the class (suspend), not removed by hand.
+  // Starts true for class blocks so the manual buttons don't flash while it loads.
+  const [isAppClass, setIsAppClass] = useState(cell.kind === 'block' && cell.block.reason === 'class')
+
   const handleBlock = (event: FormEvent) => {
     event.preventDefault()
     run(() => blockCourt(court.id, combineDateTime(day, slot), new Date(until), reason, note))
@@ -266,7 +273,11 @@ function CellPanel({
         </>
       )}
 
-      {cell.kind === 'block' && (
+      {cell.kind === 'block' && cell.block.reason === 'class' && (
+        <ClassBlockInfo key={cell.block.id} blockId={cell.block.id} busy={busy} run={run} onFound={setIsAppClass} />
+      )}
+
+      {cell.kind === 'block' && !(cell.block.reason === 'class' && isAppClass) && (
         <>
           <p>
             <strong>{BLOCK_REASON_LABELS[cell.block.reason]}</strong> de {formatTime(cell.block.startsAt)} a {formatTime(cell.block.endsAt)}
@@ -321,6 +332,54 @@ function CellPanel({
       )}
 
       {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  )
+}
+
+/** Coach, students and a "suspend" action for a class booked in the app. */
+function ClassBlockInfo({
+  blockId,
+  busy,
+  run,
+  onFound,
+}: {
+  blockId: string
+  busy: boolean
+  run: (action: () => Promise<void>) => Promise<void>
+  onFound: (found: boolean) => void
+}) {
+  const [info, setInfo] = useState<ClassOnBlock | null | undefined>(undefined)
+  useEffect(() => {
+    fetchClassForBlock(blockId)
+      .then((c) => {
+        setInfo(c)
+        onFound(c !== null)
+      })
+      .catch(() => {
+        setInfo(null)
+        onFound(false)
+      })
+  }, [blockId, onFound])
+
+  if (!info) return null
+  return (
+    <div className="stack-tight">
+      <p>
+        <strong>Clase {CLASS_KIND_LABELS[info.kind].toLowerCase()}</strong> · Prof. {info.coachName}
+        {info.kind === 'group' && <span className="muted"> · {info.students.length} de {info.capacity}</span>}
+      </p>
+      <ul className="class-list">
+        {info.students.map((s) => (
+          <li key={s.name} className="class-row">
+            <span>{s.name}</span>
+            <span className="muted">{s.unit ?? 'Sin lote'}{s.abono ? ' · abono' : ''}</span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => run(() => cancelClassDay(info.slotId, info.classDate))}>
+        Suspender esta clase
+      </button>
+      <p className="hint">A los alumnos les llega un aviso. Si es un abono, solo se suspende este día.</p>
     </div>
   )
 }

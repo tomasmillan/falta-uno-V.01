@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { BillingRow } from '../../types/domain'
+import { CLASS_KIND_LABELS, type BillingRow, type ClassBillingRow } from '../../types/domain'
 import Spinner from '../../components/Spinner'
 import { matchErrorMessage } from '../matches/matchesApi'
 import { localDateKey } from '../matches/dateTime'
 import { fetchBillingReport } from './clubApi'
+import { fetchClassBillingReport } from '../classes/classesApi'
 import { downloadCsv } from './csv'
 
 type Preset = 'today' | 'yesterday' | 'week' | 'month' | 'lastMonth' | 'custom'
@@ -46,13 +47,19 @@ export default function ClubReportPage() {
   const [[from, to], setRange] = useState<[string, string]>(presetRange('today'))
   const [onlyPlayed, setOnlyPlayed] = useState(true)
   const [rows, setRows] = useState<BillingRow[] | null>(null)
+  const [classRows, setClassRows] = useState<ClassBillingRow[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
     setRows(null)
-    fetchBillingReport(from, to)
-      .then((r) => alive && (setRows(r), setError(null)))
+    Promise.all([fetchBillingReport(from, to), fetchClassBillingReport(from, to)])
+      .then(([r, c]) => {
+        if (!alive) return
+        setRows(r)
+        setClassRows(c)
+        setError(null)
+      })
       .catch((e) => alive && setError(matchErrorMessage(e)))
     return () => {
       alive = false
@@ -97,6 +104,35 @@ export default function ClubReportPage() {
     return [...map.values()].sort((a, b) => b.matches.size - a.matches.size || a.name.localeCompare(b.name))
   }, [visible])
 
+  const visibleClasses = useMemo(() => classRows.filter((r) => !onlyPlayed || r.given), [classRows, onlyPlayed])
+  // Per student: classes taken (what billing charges for).
+  const perStudent = useMemo(() => {
+    const map = new Map<string, { name: string; unit: string | null; classes: number; abono: number }>()
+    for (const r of visibleClasses) {
+      const key = `${r.studentName}|${r.unitLabel ?? ''}`
+      const entry = map.get(key) ?? { name: r.studentName, unit: r.unitLabel, classes: 0, abono: 0 }
+      entry.classes += 1
+      if (r.abono) entry.abono += 1
+      map.set(key, entry)
+    }
+    return [...map.values()].sort((a, b) => b.classes - a.classes || a.name.localeCompare(b.name))
+  }, [visibleClasses])
+  const classesGiven = useMemo(
+    () => new Set(classRows.filter((r) => r.given).map((r) => `${r.startsAt}|${r.court}`)).size,
+    [classRows],
+  )
+
+  const exportClassesCsv = () => {
+    downloadCsv(
+      `falta-uno-clases-${from}_${to}.csv`,
+      ['Fecha', 'Hora', 'Cancha', 'Profesor', 'Tipo', 'Alumno', 'Lote/UF', 'Modalidad', 'Estado'],
+      visibleClasses.map((r) => [
+        dateFmt(r.startsAt), timeFmt(r.startsAt), r.court, r.coachName, CLASS_KIND_LABELS[r.kind],
+        r.studentName, r.unitLabel, r.abono ? 'Abono' : 'Clase suelta', r.given ? 'Dada' : 'Programada',
+      ]),
+    )
+  }
+
   const exportCsv = () => {
     downloadCsv(
       `falta-uno-facturacion-${from}_${to}.csv`,
@@ -140,6 +176,7 @@ export default function ClubReportPage() {
             <div className="kpi-tile"><strong>{totals.members}</strong><span>socios distintos</span></div>
             <div className="kpi-tile"><strong>{totals.guests}</strong><span>invitados</span></div>
             <div className="kpi-tile"><strong>{totals.lights}</strong><span>con luces</span></div>
+            <div className="kpi-tile"><strong>{classesGiven}</strong><span>clases dadas</span></div>
           </div>
           {totals.pending > 0 && (
             <p className="notice">
@@ -150,7 +187,7 @@ export default function ClubReportPage() {
           <div className="detail-head">
             <label className="check">
               <input type="checkbox" checked={onlyPlayed} onChange={(e) => setOnlyPlayed(e.target.checked)} />
-              Solo partidos jugados
+              Solo partidos jugados y clases dadas
             </label>
             <button type="button" className="btn btn-primary btn-small" onClick={exportCsv} disabled={visible.length === 0}>
               Descargar Excel (CSV)
@@ -187,6 +224,45 @@ export default function ClubReportPage() {
                         <td>{r.personName}{r.hostName ? <span className="muted"> · de {r.hostName.split(' ')[0]}</span> : null}</td>
                         <td>{r.unitLabel ?? r.hostUnit ?? '—'}</td><td>{r.personType}</td>
                         <td>{r.lightsUsed ? 'Sí' : 'No'}</td><td>{STATUS[r.playedStatus]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          <div className="detail-head">
+            <h3>Clases</h3>
+            <button type="button" className="btn btn-ghost btn-small" onClick={exportClassesCsv} disabled={visibleClasses.length === 0}>
+              Descargar clases (CSV)
+            </button>
+          </div>
+          {visibleClasses.length === 0 ? (
+            <div className="card empty-state"><p className="muted">No hay clases en este período.</p></div>
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table className="report">
+                  <thead><tr><th>Alumno</th><th>Lote/UF</th><th className="num">Clases</th><th className="num">De abono</th></tr></thead>
+                  <tbody>
+                    {perStudent.map((s) => (
+                      <tr key={`${s.name}|${s.unit}`}>
+                        <td>{s.name}</td><td>{s.unit ?? '—'}</td><td className="num">{s.classes}</td><td className="num">{s.abono}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="table-wrap">
+                <table className="report">
+                  <thead><tr><th>Fecha</th><th>Hora</th><th>Cancha</th><th>Profesor</th><th>Alumno</th><th>Lote/UF</th><th>Tipo</th><th>Estado</th></tr></thead>
+                  <tbody>
+                    {visibleClasses.map((r, i) => (
+                      <tr key={`${r.startsAt}-${r.studentName}-${i}`}>
+                        <td>{dateFmt(r.startsAt)}</td><td>{timeFmt(r.startsAt)}</td><td>{r.court}</td><td>{r.coachName}</td>
+                        <td>{r.studentName}</td><td>{r.unitLabel ?? '—'}</td>
+                        <td>{CLASS_KIND_LABELS[r.kind]}{r.abono ? ' · abono' : ''}</td><td>{r.given ? 'Dada' : 'Programada'}</td>
                       </tr>
                     ))}
                   </tbody>

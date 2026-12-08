@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { ClassBooking, ClassBookingStatus, ClassKind, ClassSlot, ClassSubscription, ClassSubscriptionStatus } from '../../types/domain'
+import type { ClassBillingRow, ClassOnBlock, ClassBooking, ClassBookingStatus, ClassKind, ClassSlot, ClassSubscription, ClassSubscriptionStatus } from '../../types/domain'
 
 function client() {
   if (!supabase) throw new Error('Supabase is not configured')
@@ -261,6 +261,60 @@ export function subscribeToClasses(onChange: () => void): () => void {
   return () => {
     sb.removeChannel(channel)
   }
+}
+
+/** Club staff: the class behind a court block, or null if the block isn't a class from the app. */
+export async function fetchClassForBlock(blockId: string): Promise<ClassOnBlock | null> {
+  const { data, error } = await client().rpc('class_for_block', { p_block_id: blockId })
+  if (error) throw error
+  const rows = data as {
+    slot_id: string
+    class_date: string
+    kind: ClassKind
+    capacity: number
+    coach_name: string
+    student_name: string | null
+    student_unit: string | null
+    booking_kind: 'single' | 'subscription' | null
+  }[]
+  if (rows.length === 0) return null
+  return {
+    slotId: rows[0].slot_id,
+    classDate: rows[0].class_date,
+    kind: rows[0].kind,
+    capacity: rows[0].capacity,
+    coachName: rows[0].coach_name,
+    students: rows
+      .filter((r) => r.student_name)
+      .map((r) => ({ name: r.student_name!, unit: r.student_unit, abono: r.booking_kind === 'subscription' })),
+  }
+}
+
+/** Club staff: one row per student per class between two local dates (inclusive). */
+export async function fetchClassBillingReport(from: string, to: string): Promise<ClassBillingRow[]> {
+  const { data, error } = await client().rpc('class_billing_report', { p_from: from, p_to: to })
+  if (error) throw error
+  return (
+    data as {
+      starts_at: string
+      court: string
+      coach_name: string
+      kind: ClassKind
+      student_name: string
+      unit_label: string | null
+      booking_kind: 'single' | 'subscription'
+      given: boolean
+    }[]
+  ).map((r) => ({
+    startsAt: r.starts_at,
+    court: r.court,
+    coachName: r.coach_name,
+    kind: r.kind,
+    studentName: r.student_name,
+    unitLabel: r.unit_label,
+    abono: r.booking_kind === 'subscription',
+    given: r.given,
+  }))
 }
 
 export function classErrorMessage(error: unknown): string {

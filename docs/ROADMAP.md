@@ -101,12 +101,12 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Chart of my level over my rated matches (tap a point: date, won/lost, +/−)
 - [x] Weekly streak: weeks in a row with a match, last 8 weeks
 
-## v0.3.6 — Classes (in progress, 3 PRs)
+## v0.3.6 — Classes (PR 3 in review)
 
 - [x] PR 1: coach role (admin assigns it in Equipo); coaches publish weekly class times (private or group up to 4);
   players request a single class; the coach accepts or rejects; an accepted class blocks the court; notifications
 - [x] PR 2: abonos (same class every week until ended), booked 8 weeks ahead and extended daily (pg_cron); skip one week ("No voy"); weeks without room are skipped with a notice; coach can end an abono; stopping a class time ends its abonos
-- [ ] PR 3: classes in the billing report; coach and students visible from the club agenda
+- [x] PR 3: club agenda shows coach and students of each class and can suspend it (its block can't be removed by hand); billing report has a Clases section (per student, detail, own CSV)
 - Payment stays outside the app; phase 4 adds paying classes (and court use, for clubs that charge per use) in the app
 - Next: new clubs and demo (join link per club, create a club from the app, sample data) → tournaments
 
