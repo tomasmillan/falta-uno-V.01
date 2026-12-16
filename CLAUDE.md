@@ -13,6 +13,21 @@ Work with explicit Description (clear asks) and Discernment (review before accep
 - Plan, status and decisions live in `docs/ROADMAP.md`. Don't pull backlog items forward without the founder's decision.
 - The founder has ~6+ h/week and a frontend background (JavaScript, React).
 
+## Customer research
+Discovery interviews, run by Tomás and Matías, validate whether clubs and players have the problem and would pay to
+solve it. The materials live outside this repo, in the parent folder (`../`), and are not committed:
+- `Guion de entrevistas – Falta Uno.pdf`: two scripts, one for clubs/countries (20 questions) and one for players
+  (14). Rules: don't pitch until the close, ask about past facts rather than hypotheticals ("¿qué pasó la última
+  vez que…?"), record verbatim quotes, and always ask for another contact. "Está buenísimo" without a concrete
+  problem behind it is politeness, not a signal.
+- `relevamiento-falta-uno.xlsx`: tabs `Instrucciones`, `Resumen` (KPIs computed by formulas, never hardcoded),
+  `Clubes` (target 15), `Entrevistas` (target 5), `Jugadores` (target 10; those who want to try it are the first
+  users) and `Competencia` (ATC, Playtomic, OpenKey…). Row 2 is a grey example row that isn't counted, so data
+  starts at row 3. `Resumen` matches exact dropdown values ("Sí", "Buena", "Mucho", "A veces", "App",
+  "Country / barrio"), so keep them exact. When editing, preserve the formulas and data validations.
+- The spreadsheet holds real names, phone numbers and quotes. Never copy them into the repo, commits or external
+  services. Use research findings to justify product decisions (and the decisions log in `docs/ROADMAP.md`).
+
 ## Process
 1. One feature at a time. Big features are split into PRs the founder can test one by one.
 2. Before coding: a short plan — what it does, files touched, tables used and why. Wait for the founder's OK.
