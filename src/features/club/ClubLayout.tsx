@@ -7,6 +7,7 @@ import ClubReportPage from './ClubReportPage'
 import ClubCourtsPage from './ClubCourtsPage'
 import ClubTeamPage from './ClubTeamPage'
 import ClubResultsPage from './ClubResultsPage'
+import ClubJoinPage from './ClubJoinPage'
 
 /** Staff area. Every action is also checked by the database. */
 export default function ClubLayout({ profile, role }: { profile: Profile; role: ClubRole }) {
@@ -16,6 +17,7 @@ export default function ClubLayout({ profile, role }: { profile: Profile; role: 
     { to: '/club/cargar', label: 'Cargar partido' },
     { to: '/club/resultados', label: 'Resultados' },
     { to: '/club/reporte', label: 'Reporte' },
+    { to: '/club/ingresos', label: 'Ingresos' },
     ...(role === 'admin'
       ? [
           { to: '/club/canchas', label: 'Canchas' },
@@ -42,6 +44,7 @@ export default function ClubLayout({ profile, role }: { profile: Profile; role: 
         <Route path="cargar" element={<ClubManualMatchPage profile={profile} />} />
         <Route path="resultados" element={<ClubResultsPage profile={profile} />} />
         <Route path="reporte" element={<ClubReportPage />} />
+        <Route path="ingresos" element={<ClubJoinPage profile={profile} role={role} />} />
         {role === 'admin' && <Route path="canchas" element={<ClubCourtsPage profile={profile} />} />}
         {role === 'admin' && <Route path="equipo" element={<ClubTeamPage profile={profile} />} />}
         <Route path="*" element={<Navigate to="/club" replace />} />
