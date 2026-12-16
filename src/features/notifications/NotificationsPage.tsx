@@ -23,6 +23,9 @@ const ICON: Record<NotificationType, string> = {
   class_accepted: '✅',
   class_rejected: '🙅',
   class_cancelled: '🚫',
+  club_join_requested: '🙋',
+  club_join_approved: '🎉',
+  club_join_rejected: '🚪',
 }
 
 function timeAgo(iso: string): string {

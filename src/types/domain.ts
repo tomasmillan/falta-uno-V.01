@@ -232,6 +232,9 @@ export type NotificationType =
   | 'class_accepted'
   | 'class_rejected'
   | 'class_cancelled'
+  | 'club_join_requested'
+  | 'club_join_approved'
+  | 'club_join_rejected'
 
 export interface AppNotification {
   id: string
@@ -385,4 +388,25 @@ export interface ClassBillingRow {
   abono: boolean
   /** The class already happened (otherwise it's scheduled). */
   given: boolean
+}
+
+/** A profile as stored: it may not belong to a club yet (waiting for approval or a link). */
+export type ProfileRecord = Omit<Profile, 'clubId'> & { clubId: string | null }
+
+/** A club in search results. `slug` is its public code. */
+export interface ClubSummary {
+  id: string
+  name: string
+  slug: string
+}
+
+/** Someone asking to join the club. */
+export interface JoinRequest {
+  id: string
+  profileId: string
+  fullName: string
+  avatarUrl: string | null
+  category: Category
+  unitLabel: string | null
+  createdAt: string
 }

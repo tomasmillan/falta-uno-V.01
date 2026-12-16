@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Profile } from '../../types/domain'
+import type { ProfileRecord } from '../../types/domain'
 import { fetchProfile } from './profileApi'
 
 /** Loads the signed-in user's profile. `profile` is null when they still need to create one. */
 export function useProfile(userId: string | undefined) {
-  const [profile, setProfile] = useState<Profile | null>(null)
+  const [profile, setProfile] = useState<ProfileRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 

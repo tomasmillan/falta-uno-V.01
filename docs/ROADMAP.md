@@ -101,14 +101,21 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] Chart of my level over my rated matches (tap a point: date, won/lost, +/−)
 - [x] Weekly streak: weeks in a row with a match, last 8 weeks
 
-## v0.3.6 — Classes (PR 3 in review)
+## v0.3.6 — Classes (done)
 
 - [x] PR 1: coach role (admin assigns it in Equipo); coaches publish weekly class times (private or group up to 4);
   players request a single class; the coach accepts or rejects; an accepted class blocks the court; notifications
 - [x] PR 2: abonos (same class every week until ended), booked 8 weeks ahead and extended daily (pg_cron); skip one week ("No voy"); weeks without room are skipped with a notice; coach can end an abono; stopping a class time ends its abonos
 - [x] PR 3: club agenda shows coach and students of each class and can suspend it (its block can't be removed by hand); billing report has a Clases section (per student, detail, own CSV)
 - Payment stays outside the app; phase 4 adds paying classes (and court use, for clubs that charge per use) in the app
-- Next: new clubs and demo (join link per club, create a club from the app, sample data) → tournaments
+
+## v0.4 — New clubs and demo (in progress, 2 PRs)
+
+- [x] PR 1: join a club — invite link enters directly; search by name (listed clubs) or exact code sends a request
+  the club admin or court manager approves (Ingresos tab); people without a club see "Encontrá tu club";
+  switching clubs from the profile; a profile's club can only change through a link or an approval
+- [ ] PR 2: platform panel (create clubs and courts, name the club admin) and demo club with sample data (load / reset)
+- Later: tournaments
 
 ## v0.3 — Tournaments
 
@@ -173,3 +180,4 @@ Tracked with SQL queries on Supabase (no dashboard yet): matches created, matche
 | 2026-12-07 | From Flobi: take level evolution and streak; skip chat and credits | WhatsApp already covers chat; credits are payments (phase 4) and Flobi sells them by bank transfer, by hand |
 | 2026-12-07 | Next order: classes in the agenda → new clubs and demo → tournaments (before americanos) | The court manager asked for classes; a second club can't sign up without SQL yet; the barrio plays more tournaments than americanos |
 | 2026-12-07 | Class booking in the app (coach publishes times, accepts each request; single class and abono), payment outside the app | The court manager asked for classes in the agenda; founder decided to bring class bookings into v1 without payments; payments stay in phase 4 |
+| 2026-12-16 | Joining: link = direct entry; search by name or code = request approved by the club; clubs can hide from search | Gated communities only let neighbours in; the link is already shared by the club, so approving one by one isn't needed |

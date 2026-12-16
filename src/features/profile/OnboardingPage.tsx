@@ -1,10 +1,10 @@
 import type { Session } from '@supabase/supabase-js'
-import type { Profile } from '../../types/domain'
+import type { ProfileRecord } from '../../types/domain'
 import ProfileForm from './ProfileForm'
 
 interface Props {
   session: Session
-  onDone: (profile: Profile) => void
+  onDone: (profile: ProfileRecord) => void
 }
 
 export default function OnboardingPage({ session, onDone }: Props) {

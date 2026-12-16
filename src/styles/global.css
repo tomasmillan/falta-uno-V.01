@@ -498,3 +498,10 @@ img.avatar-img.is-me { box-shadow: 0 0 0 2px var(--color-accent); }
 .class-slot { padding-top: 10px; border-top: 1px solid var(--color-border); }
 .coach-link { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }
 .new-slot { border-top: 1px solid var(--color-border); padding-top: 12px; }
+
+/* Invite link */
+.invite-link { display: flex; gap: 8px; align-items: center; }
+.invite-link code {
+  flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; padding: 8px 10px;
+  border-radius: 8px; background: var(--color-bg); border: 1px solid var(--color-border);
+}

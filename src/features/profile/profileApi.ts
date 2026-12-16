@@ -1,9 +1,9 @@
 import { supabase } from '../../lib/supabase'
-import type { Category, PreferredSide, Profile } from '../../types/domain'
+import type { Category, PreferredSide, Profile, ProfileRecord } from '../../types/domain'
 
 interface ProfileRow {
   id: string
-  club_id: string
+  club_id: string | null
   full_name: string
   unit_label: string | null
   avatar_url: string | null
@@ -12,7 +12,7 @@ interface ProfileRow {
   created_at: string
 }
 
-const toProfile = (row: ProfileRow): Profile => ({
+const toProfile = (row: ProfileRow): ProfileRecord => ({
   id: row.id,
   clubId: row.club_id,
   fullName: row.full_name,
@@ -30,7 +30,7 @@ export type ProfileInput = Pick<Profile, 'fullName' | 'category' | 'preferredSid
 }
 
 /** Returns the user's profile, or null if they haven't created one yet. */
-export async function fetchProfile(userId: string): Promise<Profile | null> {
+export async function fetchProfile(userId: string): Promise<ProfileRecord | null> {
   if (!supabase) return null
   const { data, error } = await supabase
     .from('profiles')
@@ -53,7 +53,7 @@ export async function fetchOwnWhatsapp(userId: string): Promise<string> {
   return data?.whatsapp ?? ''
 }
 
-export async function saveProfile(userId: string, input: ProfileInput): Promise<Profile> {
+export async function saveProfile(userId: string, input: ProfileInput): Promise<ProfileRecord> {
   if (!supabase) throw new Error('Supabase is not configured')
   const { data, error } = await supabase
     .from('profiles')

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PROVISIONAL_MATCHES, startingRating, type PlayerRating, type Profile } from '../../types/domain'
+import { PROVISIONAL_MATCHES, startingRating, type PlayerRating, type Profile, type ProfileRecord } from '../../types/domain'
 import { fetchPlayerRating } from '../ranking/rankingApi'
 import ProfileForm from './ProfileForm'
 import EnablePushCard from '../notifications/EnablePushCard'
 
 interface Props {
   profile: Profile
-  onSaved: (profile: Profile) => void
+  onSaved: (profile: ProfileRecord) => void
   onSignOut: () => void
 }
 
@@ -49,6 +49,11 @@ export default function ProfilePage({ profile, onSaved, onSignOut }: Props) {
         </div>
       </section>
       <EnablePushCard />
+      <section className="card stack-tight">
+        <h3>Mi club</h3>
+        <p className="muted">¿Te mudaste o jugás en otro club? Podés pedir pasarte.</p>
+        <Link to="/cambiar-club" className="btn btn-ghost btn-small">Cambiar de club</Link>
+      </section>
       <button type="button" className="btn btn-ghost" onClick={onSignOut}>Cerrar sesión</button>
     </main>
   )

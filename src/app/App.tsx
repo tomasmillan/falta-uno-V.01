@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useMemo, useEffect, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../features/auth/useAuth'
@@ -10,6 +10,8 @@ import HistoryPage from '../features/history/HistoryPage'
 import ClassesPage from '../features/classes/ClassesPage'
 import CoachPage from '../features/classes/CoachPage'
 import { isStaffRole } from '../types/domain'
+import FindClubPage from '../features/join/FindClubPage'
+import InvitePage, { InviteBanner } from '../features/join/InvitePage'
 import { useProfile } from '../features/profile/useProfile'
 import { CATEGORY_LABELS, type Profile } from '../types/domain'
 import Spinner from '../components/Spinner'
@@ -30,11 +32,13 @@ const PUBLIC_PATHS = ['/privacidad', '/terminos']
 
 export default function App() {
   const { session, loading: authLoading, signOut } = useAuth()
-  const { profile, setProfile, loading: profileLoading, error } = useProfile(session?.user.id)
+  const { profile, setProfile, loading: profileLoading, error, reload: reloadProfile } = useProfile(session?.user.id)
+  // A member is a profile that belongs to a club; without one, the user picks a club first.
+  const member = useMemo<Profile | null>(() => (profile && profile.clubId ? { ...profile, clubId: profile.clubId } : null), [profile])
 
   const { pathname } = useLocation()
-  const invitationsState = useInvitations(profile ? session?.user.id : undefined)
-  const clubRole = useClubRole(!!profile)
+  const invitationsState = useInvitations(member ? session?.user.id : undefined)
+  const clubRole = useClubRole(!!member)
   const notificationsState = useNotifications(profile ? session?.user.id : undefined)
 
   // Keep the profile photo in sync with the Google account.
@@ -66,16 +70,32 @@ export default function App() {
   } else if (authLoading) {
     content = <Spinner />
   } else if (!session) {
-    content = <LoginPage />
+    const inviteToken = pathname.startsWith('/unirme/') ? pathname.split('/')[2] : null
+    content = (
+      <>
+        {inviteToken && <InviteBanner token={inviteToken} />}
+        <LoginPage />
+      </>
+    )
   } else if (profileLoading) {
     content = <Spinner label="Cargando tu perfil…" />
   } else if (error) {
     content = <p className="error card" role="alert">{error}</p>
   } else if (!profile) {
     content = <OnboardingPage session={session} onDone={setProfile} />
-  } else {
+  } else if (!member) {
     content = (
       <Routes>
+        <Route path="/unirme/:token" element={<InvitePage profile={profile} onJoined={reloadProfile} />} />
+        <Route path="*" element={<FindClubPage profile={profile} onReload={reloadProfile} onSignOut={signOut} />} />
+      </Routes>
+    )
+  } else {
+    const profile = member
+    content = (
+      <Routes>
+        <Route path="/unirme/:token" element={<InvitePage profile={profile} onJoined={reloadProfile} />} />
+        <Route path="/cambiar-club" element={<FindClubPage profile={profile} onReload={reloadProfile} />} />
         <Route path="/" element={<MatchListPage profile={profile} />} />
         <Route path="/partidos/nuevo" element={<CreateMatchPage profile={profile} />} />
         <Route path="/partidos/:id" element={<MatchDetailPage profile={profile} />} />
@@ -113,7 +133,7 @@ export default function App() {
           <span className="ball" aria-hidden="true" />
           <h1>Falta Uno</h1>
         </Link>
-        {session && profile && (
+        {session && member && (
           <div className="header-actions">
             {isStaffRole(clubRole) && (
               <Link to="/club" className="club-link">Club</Link>
@@ -125,7 +145,7 @@ export default function App() {
               </svg>
             </Link>
             <NotificationsBell count={notificationsState.unread} />
-            <ProfileBadge profile={profile} />
+            <ProfileBadge profile={member} />
           </div>
         )}
       </header>

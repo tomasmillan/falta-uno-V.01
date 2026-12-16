@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CATEGORY_LABELS, type Category, type PreferredSide, type Profile } from '../../types/domain'
+import { CATEGORY_LABELS, type Category, type PreferredSide, type Profile, type ProfileRecord } from '../../types/domain'
 import { fetchOwnWhatsapp, saveProfile } from './profileApi'
 
 const CATEGORIES = (Object.keys(CATEGORY_LABELS).map(Number) as Category[]).sort((a, b) => b - a)
@@ -15,7 +15,7 @@ interface Props {
   /** Pre-fill: existing profile, or the name from the Google account for new users. */
   initial?: Partial<Profile>
   submitLabel: string
-  onSaved: (profile: Profile) => void
+  onSaved: (profile: ProfileRecord) => void
 }
 
 export default function ProfileForm({ userId, initial, submitLabel, onSaved }: Props) {
