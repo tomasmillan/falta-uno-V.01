@@ -1,4 +1,4 @@
-import { useMemo, useEffect, type ReactNode } from 'react'
+import { useMemo, useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../features/auth/useAuth'
@@ -11,6 +11,8 @@ import ClassesPage from '../features/classes/ClassesPage'
 import CoachPage from '../features/classes/CoachPage'
 import { isStaffRole } from '../types/domain'
 import FindClubPage from '../features/join/FindClubPage'
+import PlatformPage from '../features/platform/PlatformPage'
+import { fetchIsPlatformAdmin } from '../features/platform/platformApi'
 import InvitePage, { InviteBanner } from '../features/join/InvitePage'
 import { useProfile } from '../features/profile/useProfile'
 import { CATEGORY_LABELS, type Profile } from '../types/domain'
@@ -40,6 +42,12 @@ export default function App() {
   const invitationsState = useInvitations(member ? session?.user.id : undefined)
   const clubRole = useClubRole(!!member)
   const notificationsState = useNotifications(profile ? session?.user.id : undefined)
+  // Falta Uno's own admins see the platform panel (the database checks every action too).
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false)
+  useEffect(() => {
+    if (!profile) return
+    fetchIsPlatformAdmin().then(setIsPlatformAdmin).catch(() => setIsPlatformAdmin(false))
+  }, [profile])
 
   // Keep the profile photo in sync with the Google account.
   const googlePhoto = (session?.user.user_metadata?.avatar_url ?? session?.user.user_metadata?.picture ?? null) as string | null
@@ -95,6 +103,7 @@ export default function App() {
     content = (
       <Routes>
         <Route path="/unirme/:token" element={<InvitePage profile={profile} onJoined={reloadProfile} />} />
+        {isPlatformAdmin && <Route path="/plataforma" element={<PlatformPage />} />}
         <Route path="/cambiar-club" element={<FindClubPage profile={profile} onReload={reloadProfile} />} />
         <Route path="/" element={<MatchListPage profile={profile} />} />
         <Route path="/partidos/nuevo" element={<CreateMatchPage profile={profile} />} />
@@ -119,7 +128,7 @@ export default function App() {
         {isStaffRole(clubRole) && <Route path="/club/*" element={<ClubLayout profile={profile} role={clubRole} />} />}
         <Route
           path="/perfil"
-          element={<ProfilePage profile={profile} onSaved={setProfile} onSignOut={signOut} />}
+          element={<ProfilePage profile={profile} onSaved={setProfile} onSignOut={signOut} isPlatformAdmin={isPlatformAdmin} />}
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

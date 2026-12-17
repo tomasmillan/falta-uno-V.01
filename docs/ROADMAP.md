@@ -109,12 +109,12 @@ Built from the court manager's interview (Nov 2026): his biggest pain is the man
 - [x] PR 3: club agenda shows coach and students of each class and can suspend it (its block can't be removed by hand); billing report has a Clases section (per student, detail, own CSV)
 - Payment stays outside the app; phase 4 adds paying classes (and court use, for clubs that charge per use) in the app
 
-## v0.4 — New clubs and demo (in progress, 2 PRs)
+## v0.4 — New clubs and demo (PR 2 in review)
 
 - [x] PR 1: join a club — invite link enters directly; search by name (listed clubs) or exact code sends a request
   the club admin or court manager approves (Ingresos tab); people without a club see "Encontrá tu club";
   switching clubs from the profile; a profile's club can only change through a link or an approval
-- [ ] PR 2: platform panel (create clubs and courts, name the club admin) and demo club with sample data (load / reset)
+- [x] PR 2: platform panel for Falta Uno's admins (/plataforma: every club with players and activity, create a club with its courts, copy its invite link, name or remove its admin) and demo clubs: one button loads a believable week (12 sample players, played matches with results and ranking, open matches, blocks, a class) and resets it
 - Later: tournaments
 
 ## v0.3 — Tournaments
@@ -181,3 +181,4 @@ Tracked with SQL queries on Supabase (no dashboard yet): matches created, matche
 | 2026-12-07 | Next order: classes in the agenda → new clubs and demo → tournaments (before americanos) | The court manager asked for classes; a second club can't sign up without SQL yet; the barrio plays more tournaments than americanos |
 | 2026-12-07 | Class booking in the app (coach publishes times, accepts each request; single class and abono), payment outside the app | The court manager asked for classes in the agenda; founder decided to bring class bookings into v1 without payments; payments stay in phase 4 |
 | 2026-12-16 | Joining: link = direct entry; search by name or code = request approved by the club; clubs can hide from search | Gated communities only let neighbours in; the link is already shared by the club, so approving one by one isn't needed |
+| 2026-12-17 | Demo clubs use sample player accounts nobody can sign in to | The demo needs real-looking players for ranking, classes and the per-lot report; they live only in demo clubs and are hidden from the admin picker |

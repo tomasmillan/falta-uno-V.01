@@ -9,9 +9,10 @@ interface Props {
   profile: Profile
   onSaved: (profile: ProfileRecord) => void
   onSignOut: () => void
+  isPlatformAdmin?: boolean
 }
 
-export default function ProfilePage({ profile, onSaved, onSignOut }: Props) {
+export default function ProfilePage({ profile, onSaved, onSignOut, isPlatformAdmin = false }: Props) {
   const [saved, setSaved] = useState(false)
   const [rating, setRating] = useState<PlayerRating | null>(null)
   useEffect(() => {
@@ -54,6 +55,12 @@ export default function ProfilePage({ profile, onSaved, onSignOut }: Props) {
         <p className="muted">¿Te mudaste o jugás en otro club? Podés pedir pasarte.</p>
         <Link to="/cambiar-club" className="btn btn-ghost btn-small">Cambiar de club</Link>
       </section>
+      {isPlatformAdmin && (
+        <Link to="/plataforma" className="card coach-link">
+          <strong>Plataforma Falta Uno</strong>
+          <span className="muted">Crear clubes, nombrar administradores y armar demos →</span>
+        </Link>
+      )}
       <button type="button" className="btn btn-ghost" onClick={onSignOut}>Cerrar sesión</button>
     </main>
   )
